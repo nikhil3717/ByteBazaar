@@ -28,8 +28,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const db = useFirestore();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
-  // Real-time notification for pending orders
-  // SECURITY: Only execute this query if the user is confirmed as an admin AND synced.
+  // Real-time notification query strictly guarded by admin and sync status
   const pendingOrdersQuery = useMemoFirebase(() => {
     if (isLoading || !isAdmin || !isSynced) return null;
     return query(collection(db, 'orders'), where('status', '==', 'pending'));
@@ -56,7 +55,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { label: 'Overview', icon: LayoutDashboard, href: '/admin' },
     { label: 'Products', icon: Package, href: '/admin/products' },
     { label: 'Add Product', icon: PlusCircle, href: '/admin/products/new' },
-    { label: 'Orders', icon: ShoppingCart, href: '/admin/orders', badge: pendingOrders?.length },
+    { label: 'Orders', icon: ShoppingCart, href: '/admin/orders', badge: pendingOrders?.length || 0 },
     { label: 'Customers', icon: Users, href: '/admin/customers' },
     { label: 'Settings', icon: Settings, href: '/admin/settings' },
   ];

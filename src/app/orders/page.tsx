@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, orderBy } from 'firebase/firestore';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -37,12 +37,12 @@ export default function MyOrdersPage() {
     }
   }, [user, isAuthLoading, isSynced, router]);
 
-  // Updated query as requested to strictly follow security rules
+  // Query must filter by userId to satisfy security rules
   const ordersQuery = useMemoFirebase(() => {
     if (!user || !isSynced) return null;
     return query(
       collection(db, 'orders'),
-      where('userId', '==', user.id)
+      where('userId', '==', user.id) // Correct field is userId, value is UID
     );
   }, [db, user, isSynced]);
 
@@ -92,7 +92,7 @@ export default function MyOrdersPage() {
                       Order #{order.id.slice(-8).toUpperCase()}
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      Placed on {order.createdAt ? format(new Date(order.createdAt), 'MMMM dd, yyyy') : 'Recently'}
+                      {order.createdAt ? format(new Date(order.createdAt), 'MMMM dd, yyyy') : 'Recently'}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">

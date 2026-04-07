@@ -39,8 +39,7 @@ export default function AdminOrdersPage() {
   const { isAdmin, isLoading: isAuthLoading, isSynced } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Real-time query for all orders, sorted by creation date
-  // Guarded by isAdmin and isSynced to prevent permission errors
+  // Real-time query guarded by admin verification to prevent permission errors
   const ordersQuery = useMemoFirebase(() => {
     if (isAuthLoading || !isAdmin || !isSynced) return null;
     return query(collection(db, 'orders'), orderBy('createdAt', 'desc'));
@@ -48,12 +47,11 @@ export default function AdminOrdersPage() {
 
   const { data: orders, isLoading: isOrdersLoading } = useCollection<Order>(ordersQuery);
 
-  // Client-side filtering for search
   const filteredOrders = useMemo(() => {
     if (!orders) return [];
     return orders.filter(order => 
       order.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      order.shippingAddress?.fullName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      order.shippingAddress?.fullName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       order.status.toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [orders, searchTerm]);
@@ -143,7 +141,7 @@ export default function AdminOrdersPage() {
                         </div>
                       </TableCell>
                       <TableCell className="font-bold">
-                        ₹{order.totalAmount.toLocaleString('en-IN')}
+                        ₹{order.totalAmount?.toLocaleString('en-IN') || 0}
                       </TableCell>
                       <TableCell>
                         <Select 

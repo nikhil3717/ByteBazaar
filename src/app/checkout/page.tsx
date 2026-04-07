@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { useFirestore } from '@/firebase';
-import { collection, doc, serverTimestamp } from 'firebase/firestore';
+import { collection } from 'firebase/firestore';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { MOCK_PRODUCTS } from '@/lib/mock-data';
 import { Button } from '@/components/ui/button';
@@ -43,25 +43,25 @@ export default function CheckoutPage() {
     
     const formData = new FormData(e.currentTarget as HTMLFormElement);
     const orderData = {
-      userId: user.id,
+      userId: user.id, // MUST be userId for security rules
       totalAmount: total,
       status: 'pending',
       createdAt: new Date().toISOString(),
       shippingAddress: {
-        fullName: formData.get('fullName'),
-        address: formData.get('address'),
-        city: formData.get('city'),
-        state: formData.get('state'),
-        pin: formData.get('pin'),
-        phone: formData.get('phone'),
+        fullName: formData.get('fullName')?.toString() || '',
+        address: formData.get('address')?.toString() || '',
+        city: formData.get('city')?.toString() || '',
+        state: formData.get('state')?.toString() || '',
+        pin: formData.get('pin')?.toString() || '',
+        phone: formData.get('phone')?.toString() || '',
       },
       items: cartDetails.map(item => ({
-        productId: item?.id,
-        name: item?.name,
-        price: item?.price,
-        quantity: item?.quantity,
-        weight: item?.weight,
-        weightUnit: item?.weightUnit
+        productId: item?.id || '',
+        name: item?.name || '',
+        price: item?.price || 0,
+        quantity: item?.quantity || 0,
+        weight: item?.weight || 0,
+        weightUnit: item?.weightUnit || 'grams'
       }))
     };
 
@@ -76,7 +76,7 @@ export default function CheckoutPage() {
         title: "Order Placed Successfully",
         description: "Your order has been sent to our team for processing.",
       });
-      router.push('/');
+      router.push('/orders');
     }, 1500);
   };
 

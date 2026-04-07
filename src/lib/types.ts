@@ -51,7 +51,7 @@ export type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered' | '
 
 export interface Order {
   id: string;
-  userId: string;
+  userId: string; // The authenticated user's UID
   items: OrderItem[];
   totalAmount: number;
   shippingAddress: ShippingAddress;
