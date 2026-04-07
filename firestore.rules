@@ -8,52 +8,40 @@ service cloud.firestore {
      * This ruleset implements a robust Role-Based Access Control (RBAC) and Ownership model.
      * 
      * 1. DBAC (Database-Based Access Control): An administrative sentinel collection (`/roles_admin`) 
-     *    is used to verify admin privileges atomically without relying on custom claims.
+     *    is used to verify admin privileges atomically.
      * 2. Structural Segregation: Product data is split between a master `/products` collection 
      *    (Admin-only) and a read-only `/public_products` collection for customers.
-     * 3. Authorization Independence: Critical fields like `userId` are denormalized into 
-     *    deeply nested documents (e.g., `OrderItem`) to allow rules to evaluate access 
-     *    without expensive `get()` calls to parent documents.
-     * 4. Relational Integrity: The rules enforce that users can only create data 
-     *    linked to their own authenticated UID and prevent subsequent modification of ownership fields.
+     * 3. Authorization Independence: userId fields are denormalized into sub-documents.
      */
 
     // --- Helper Functions ---
 
-    /** Checks if the request is from an authenticated user. */
     function isSignedIn() {
       return request.auth != null;
     }
 
     /** 
      * Verifies if the authenticated user has administrative privileges.
-     * Uses a sentinel document in the roles_admin collection for efficiency.
+     * Uses a sentinel document in the roles_admin collection.
      */
     function isAdmin() {
       return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
     }
 
-    /** Checks if the authenticated user's UID matches the provided userId. */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /** Checks if the authenticated user is the owner of the existing document. */
     function isExistingOwner(ownerIdField) {
       return isSignedIn() && resource != null && resource.data[ownerIdField] == request.auth.uid;
     }
 
-    /** Validates that the incoming document's ownership field matches the authenticated user. */
     function isNewOwner(ownerIdField) {
       return isSignedIn() && request.resource.data[ownerIdField] == request.auth.uid;
     }
 
     // --- Collection Rules ---
 
-    /**
-     * @description Access rules for user profiles. Users manage their own data; Admins have full access.
-     * @path /users/{userId}
-     */
     match /users/{userId} {
       allow get, list: if isOwner(userId) || isAdmin();
       allow create: if isOwner(userId) || isAdmin();
@@ -61,10 +49,6 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    /**
-     * @description Sentinel collection used strictly for role verification.
-     * @path /roles_admin/{adminId}
-     */
     match /roles_admin/{adminId} {
       allow get: if isSignedIn();
       allow list: if isAdmin();
@@ -72,53 +56,33 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    /**
-     * @description Product categories. Read-only for customers; Admin-managed.
-     * @path /categories/{categoryId}
-     */
     match /categories/{categoryId} {
       allow get, list: if isSignedIn();
       allow create, update, delete: if isAdmin();
     }
 
-    /**
-     * @description Master product records. Restricted to administrators only.
-     * @path /products/{productId}
-     */
     match /products/{productId} {
       allow get, list: if isAdmin();
       allow create, update, delete: if isAdmin();
     }
 
-    /**
-     * @description Denormalized active products for customer browsing.
-     * @path /public_products/{productId}
-     */
     match /public_products/{productId} {
       allow get, list: if isSignedIn();
       allow create, update, delete: if isAdmin();
     }
 
-    /**
-     * @description Customer orders. Users access their own orders; Admins see everything.
-     * @path /orders/{orderId}
-     */
     match /orders/{orderId} {
       allow get, list: if isAdmin() || (resource != null && resource.data.userId == request.auth.uid);
       allow create: if isAdmin() || isNewOwner('userId');
       allow update: if isAdmin() || (isExistingOwner('userId') && request.resource.data.userId == resource.data.userId);
       allow delete: if isAdmin();
-    }
 
-    /**
-     * @description Items within an order. Relies on denormalized userId for performance.
-     * @path /orders/{orderId}/orderItems/{orderItemId}
-     */
-    match /orders/{orderId}/orderItems/{orderItemId} {
-      allow get, list: if isAdmin() || (resource != null && resource.data.userId == request.auth.uid);
-      allow create: if isAdmin() || isNewOwner('userId');
-      allow update: if isAdmin() || (isExistingOwner('userId') && request.resource.data.userId == resource.data.userId);
-      allow delete: if isAdmin();
+      match /orderItems/{orderItemId} {
+        allow get, list: if isAdmin() || (resource != null && resource.data.userId == request.auth.uid);
+        allow create: if isAdmin() || isNewOwner('userId');
+        allow update: if isAdmin() || (isExistingOwner('userId') && request.resource.data.userId == resource.data.userId);
+        allow delete: if isAdmin();
+      }
     }
   }
 }

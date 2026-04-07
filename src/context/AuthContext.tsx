@@ -78,7 +78,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
 
           // Administrative Sentinel Sync: CRITICAL for Security Rules
-          // We use a setDoc with merge: true to ensure the sentinel exists on every sync for admins
+          // We must await this to ensure the rules allow access in subsequent queries
           if (currentUser.role === 'admin') {
             const adminRef = doc(db, 'roles_admin', firebaseUser.uid);
             await setDoc(adminRef, { 

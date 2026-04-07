@@ -30,7 +30,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   // Real-time notification for pending orders
   // SECURITY: Only execute this query if the user is confirmed as an admin AND synced.
-  // This prevents permission errors during the initial sync phase.
   const pendingOrdersQuery = useMemoFirebase(() => {
     if (isLoading || !isAdmin || !isSynced) return null;
     return query(collection(db, 'orders'), where('status', '==', 'pending'));
@@ -95,10 +94,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <div className="p-4 border-t">
         <div className="flex items-center gap-3 px-2">
           <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold">
-            {user.name[0].toUpperCase()}
+            {user?.name?.[0]?.toUpperCase() || 'A'}
           </div>
           <div className="flex flex-col">
-            <span className="text-sm font-bold truncate w-24">{user.name}</span>
+            <span className="text-sm font-bold truncate w-24">{user?.name || 'Admin'}</span>
             <span className="text-xs text-muted-foreground">Administrator</span>
           </div>
         </div>
