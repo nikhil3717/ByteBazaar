@@ -43,7 +43,7 @@ export default function CheckoutPage() {
     
     const formData = new FormData(e.currentTarget as HTMLFormElement);
     const orderData = {
-      userId: user.id, // CRITICAL: Must use userId field for Firestore security rules
+      userId: user.id, // MUST be userId for security rules
       totalAmount: total,
       status: 'pending',
       createdAt: new Date().toISOString(),
@@ -61,7 +61,8 @@ export default function CheckoutPage() {
         price: item?.price || 0,
         quantity: item?.quantity || 0,
         weight: item?.weight || 0,
-        weightUnit: item?.weightUnit || 'grams'
+        weightUnit: item?.weightUnit || 'grams',
+        imageUrl: item?.images[0] || ''
       }))
     };
 

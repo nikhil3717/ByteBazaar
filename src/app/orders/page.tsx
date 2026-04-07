@@ -13,6 +13,7 @@ import { Separator } from '@/components/ui/separator';
 import { Package, ChevronRight, ShoppingBag, Clock, CheckCircle2, Truck, XCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import Link from 'next/link';
+import Image from 'next/image';
 import type { Order, OrderStatus } from '@/lib/types';
 
 const StatusIcon = ({ status }: { status: OrderStatus }) => {
@@ -37,14 +38,12 @@ export default function MyOrdersPage() {
     }
   }, [user, isAuthLoading, isSynced, router]);
 
-  // Query must filter by userId to satisfy security rules
   const ordersQuery = useMemoFirebase(() => {
-    // We must use user.id (which contains the Firebase UID) for the query
+    // MUST use user.id (UID) and MUST filter by userId for security rules
     if (!user || !isSynced || !user.id) return null;
     
     return query(
       collection(db, 'orders'),
-      // Security rules REQUIRE an explicit filter on 'userId' field matching current UID
       where('userId', '==', user.id)
     );
   }, [db, user, isSynced]);
@@ -113,8 +112,19 @@ export default function MyOrdersPage() {
                     {order.items?.map((item, idx) => (
                       <div key={idx} className="flex items-center justify-between gap-4">
                         <div className="flex items-center gap-3">
-                          <div className="h-10 w-10 rounded bg-muted flex items-center justify-center">
-                            <Package className="h-5 w-5 text-muted-foreground" />
+                          <div className="relative h-12 w-12 rounded overflow-hidden border bg-muted flex-shrink-0">
+                            {item.imageUrl ? (
+                              <Image 
+                                src={item.imageUrl} 
+                                alt={item.name} 
+                                fill 
+                                className="object-cover"
+                              />
+                            ) : (
+                              <div className="h-full w-full flex items-center justify-center">
+                                <Package className="h-6 w-6 text-muted-foreground" />
+                              </div>
+                            )}
                           </div>
                           <div>
                             <p className="text-sm font-bold line-clamp-1">{item.name}</p>

@@ -36,6 +36,7 @@ export interface OrderItem {
   weight: number;
   weightUnit: 'grams' | 'kg';
   quantity: number;
+  imageUrl: string;
 }
 
 export interface ShippingAddress {
