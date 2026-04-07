@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -37,12 +37,12 @@ export default function MyOrdersPage() {
     }
   }, [user, isAuthLoading, isSynced, router]);
 
+  // Updated query as requested to strictly follow security rules
   const ordersQuery = useMemoFirebase(() => {
     if (!user || !isSynced) return null;
     return query(
       collection(db, 'orders'),
-      where('userId', '==', user.id),
-      orderBy('createdAt', 'desc')
+      where('userId', '==', user.id)
     );
   }, [db, user, isSynced]);
 
