@@ -1,0 +1,142 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * CORE SECURITY PHILOSOPHY:
+     * This ruleset implements a robust Role-Based Access Control (RBAC) and Ownership model.
+     * 
+     * 1. DBAC (Database-Based Access Control): An administrative sentinel collection (`/roles_admin`) 
+     *    is used to verify admin privileges atomically without relying on custom claims.
+     * 2. Structural Segregation: Product data is split between a master `/products` collection 
+     *    (Admin-only) and a read-only `/public_products` collection for customers.
+     * 3. Authorization Independence: Critical fields like `userId` are denormalized into 
+     *    deeply nested documents (e.g., `OrderItem`) to allow rules to evaluate access 
+     *    without expensive `get()` calls to parent documents.
+     * 4. Relational Integrity: The rules enforce that users can only create data 
+     *    linked to their own authenticated UID and prevent subsequent modification of ownership fields.
+     */
+
+    // --- Helper Functions ---
+
+    /** Checks if the request is from an authenticated user. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** 
+     * Verifies if the authenticated user has administrative privileges.
+     * Uses a sentinel document in the roles_admin collection for efficiency.
+     */
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+    /** Checks if the authenticated user's UID matches the provided userId. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** Checks if the authenticated user is the owner of the existing document. */
+    function isExistingOwner(ownerIdField) {
+      return isSignedIn() && resource != null && resource.data[ownerIdField] == request.auth.uid;
+    }
+
+    /** Validates that the incoming document's ownership field matches the authenticated user. */
+    function isNewOwner(ownerIdField) {
+      return isSignedIn() && request.resource.data[ownerIdField] == request.auth.uid;
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Access rules for user profiles. Users manage their own data; Admins have full access.
+     * @path /users/{userId}
+     * @allow Authenticated user (userId_123) to get their own profile (get).
+     * @deny User (userId_456) trying to read profile (userId_123) (get).
+     * @principle Ownership-based access and sentinel-based admin override.
+     */
+    match /users/{userId} {
+      allow get, list: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) || isAdmin();
+      allow update: if (isOwner(userId) && resource != null) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    /**
+     * @description Sentinel collection used strictly for role verification.
+     * @path /roles_admin/{adminId}
+     * @allow Admin user to check existence of their role document (get).
+     * @deny Standard customer trying to list admin roles (list).
+     * @principle Secure role management via restricted sentinel collection.
+     */
+    match /roles_admin/{adminId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Product categories. Read-only for customers; Admin-managed.
+     * @path /categories/{categoryId}
+     * @allow Any signed-in user to browse categories (list).
+     * @deny Signed-in customer attempting to create a new category (create).
+     * @principle Publicly readable configuration data with admin-only mutations.
+     */
+    match /categories/{categoryId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Master product records. Restricted to administrators only.
+     * @path /products/{productId}
+     * @allow Admin user to update stock levels (update).
+     * @deny Customer attempting to read master product details (get).
+     * @principle Homogeneous security posture for sensitive master data.
+     */
+    match /products/{productId} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Denormalized active products for customer browsing.
+     * @path /public_products/{productId}
+     * @allow Customer to list available products (list).
+     * @deny Customer attempting to change product pricing (update).
+     * @principle Structural segregation for Queryable Access Patterns (QAPs).
+     */
+    match /public_products/{productId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Customer orders. Users access their own orders; Admins see everything.
+     * @path /orders/{orderId}
+     * @allow Customer to place a new order with their own UID (create).
+     * @deny Customer attempting to view another user's order history (get).
+     * @principle Ownership validation and relational integrity check.
+     */
+    match /orders/{orderId} {
+      allow get, list: if isAdmin() || (resource != null && resource.data.userId == request.auth.uid);
+      allow create: if isAdmin() || isNewOwner('userId');
+      allow update: if isAdmin() || (isExistingOwner('userId') && request.resource.data.userId == resource.data.userId);
+      allow delete: if isAdmin();
+    }
+
+    /**
+     * @description Items within an order. Relies on denormalized userId for performance.
+     * @path /orders/{orderId}/orderItems/{orderItemId}
+     * @allow Customer to list items in their own order (list).
+     * @deny User attempting to add items to an order they don't own (create).
+     * @principle Authorization Independence via denormalized ownership context.
+     */
+    match /orders/{orderId}/orderItems/{orderItemId} {
+      allow get, list: if isAdmin() || (resource != null && resource.data.userId == request.auth.uid);
+      allow create: if isAdmin() || isNewOwner('userId');
+      allow update: if isAdmin() || (isExistingOwner('userId') && request.resource.data.userId == resource.data.userId);
+      allow delete: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,425 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Stores information about users, including customers and administrators, for authentication and role-based access.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Full name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user, used for login and unique identification.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "Role of the user (e.g., 'customer', 'admin')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the user account was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the user account was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "fullName",
+        "email",
+        "role",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Category",
+      "type": "object",
+      "description": "Represents a classification for products, allowing for better organization and filtering.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Category entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the product category."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional description for the category."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the category was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the category was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Product": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Product",
+      "type": "object",
+      "description": "Represents a single product available for sale in the e-commerce store, including its details, pricing, stock, and images.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Product entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the product."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the product."
+        },
+        "categoryId": {
+          "type": "string",
+          "description": "Reference to the Category this product belongs to. (Relationship: Category 1:N Product)"
+        },
+        "price": {
+          "type": "number",
+          "description": "Selling price of the product."
+        },
+        "weight": {
+          "type": "number",
+          "description": "Weight of the product."
+        },
+        "weightUnit": {
+          "type": "string",
+          "description": "Unit of measurement for the product's weight (e.g., 'grams', 'kg')."
+        },
+        "stockQuantity": {
+          "type": "number",
+          "description": "Current available stock quantity for the product."
+        },
+        "imageUrls": {
+          "type": "array",
+          "description": "An array of URLs for product images.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates if the product is active and visible on the storefront (true) or soft-deleted/inactive (false)."
+        },
+        "adminId": {
+          "type": "string",
+          "description": "Reference to the Admin user who created or last updated this product. (Relationship: User 1:N Product)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the product was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the product was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "categoryId",
+        "price",
+        "weight",
+        "weightUnit",
+        "stockQuantity",
+        "imageUrls",
+        "isActive",
+        "adminId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Order",
+      "type": "object",
+      "description": "Represents a customer's purchase, containing details of items bought, total amount, shipping information, and order status.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Order entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who placed this order. (Relationship: User 1:N Order)"
+        },
+        "orderItemIds": {
+          "type": "array",
+          "description": "References to OrderItem entities associated with this order. (Relationship: Order 1:N OrderItem)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Total monetary amount of the order, including all items."
+        },
+        "shippingFullName": {
+          "type": "string",
+          "description": "Full name of the recipient for shipping."
+        },
+        "shippingAddressLine1": {
+          "type": "string",
+          "description": "First line of the street address for shipping."
+        },
+        "shippingAddressLine2": {
+          "type": "string",
+          "description": "Optional second line of the street address for shipping."
+        },
+        "shippingCity": {
+          "type": "string",
+          "description": "City for the shipping address."
+        },
+        "shippingState": {
+          "type": "string",
+          "description": "State or province for the shipping address."
+        },
+        "shippingPostalCode": {
+          "type": "string",
+          "description": "Postal code (PIN) for the shipping address."
+        },
+        "shippingPhoneNumber": {
+          "type": "string",
+          "description": "Phone number for the recipient for shipping."
+        },
+        "status": {
+          "type": "string",
+          "description": "Current status of the order (e.g., 'pending', 'processing', 'shipped', 'delivered', 'cancelled')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the order was placed.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "orderItemIds",
+        "totalAmount",
+        "shippingFullName",
+        "shippingAddressLine1",
+        "shippingCity",
+        "shippingState",
+        "shippingPostalCode",
+        "shippingPhoneNumber",
+        "status",
+        "createdAt"
+      ]
+    },
+    "OrderItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "OrderItem",
+      "type": "object",
+      "description": "Represents a specific product item within an order, capturing its state at the time of purchase.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the OrderItem entity."
+        },
+        "orderId": {
+          "type": "string",
+          "description": "Reference to the Order this item belongs to. (Relationship: Order 1:N OrderItem)"
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to the Product purchased. (Relationship: Product 1:N OrderItem)"
+        },
+        "productName": {
+          "type": "string",
+          "description": "Name of the product at the time of order."
+        },
+        "priceAtOrder": {
+          "type": "number",
+          "description": "Price of the individual product item at the time the order was placed."
+        },
+        "weightAtOrder": {
+          "type": "number",
+          "description": "Weight of the individual product item at the time of order."
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Quantity of this product item purchased."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when this order item record was created (typically same as order createdAt).",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when this order item record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "orderId",
+        "productId",
+        "productName",
+        "priceAtOrder",
+        "weightAtOrder",
+        "quantity",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles, including their unique Firebase UID matching the document ID, full name, email, and role ('customer' or 'admin'). The 'role' field is used for database-based access control.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique Firebase Authentication UID of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{adminId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "A sentinel collection used for efficient role-based access control, where the existence of a document signifies 'admin' privileges for the corresponding 'adminId'. This enables simple and atomic admin checks in security rules.",
+          "params": [
+            {
+              "name": "adminId",
+              "description": "The unique Firebase Authentication UID of an administrator."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/categories/{categoryId}",
+        "definition": {
+          "entityName": "Category",
+          "schema": {
+            "$ref": "#/backend/entities/Category"
+          },
+          "description": "Holds definitions for product categories. Readable by all authenticated users for filtering, and fully manageable (CRUD) by administrators.",
+          "params": [
+            {
+              "name": "categoryId",
+              "description": "The unique identifier for a product category."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/products/{productId}",
+        "definition": {
+          "entityName": "Product",
+          "schema": {
+            "$ref": "#/backend/entities/Product"
+          },
+          "description": "The master collection for all product data. This collection is for administrator access only (full CRUD), regardless of the product's 'isActive' status. It serves as the canonical source for product information.",
+          "params": [
+            {
+              "name": "productId",
+              "description": "The unique identifier for a product."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/public_products/{productId}",
+        "definition": {
+          "entityName": "Product",
+          "schema": {
+            "$ref": "#/backend/entities/Product"
+          },
+          "description": "A denormalized, customer-facing collection containing only products with 'isActive: true'. This collection is read-only for all authenticated users (customers) to enable Queryable Access Patterns (QAPs) for storefront listings. Updates are managed by Cloud Functions triggered by changes in the /products collection.",
+          "params": [
+            {
+              "name": "productId",
+              "description": "The unique identifier for a product."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/orders/{orderId}",
+        "definition": {
+          "entityName": "Order",
+          "schema": {
+            "$ref": "#/backend/entities/Order"
+          },
+          "description": "Stores customer order details. Each order document includes the 'userId' of the customer who placed it, enabling ownership-based access control. Customers can only read/update their own orders, while administrators have full access to all orders.",
+          "params": [
+            {
+              "name": "orderId",
+              "description": "The unique identifier for an order."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/orders/{orderId}/orderItems/{orderItemId}",
+        "definition": {
+          "entityName": "OrderItem",
+          "schema": {
+            "$ref": "#/backend/entities/OrderItem"
+          },
+          "description": "Contains individual items within a specific order. Each 'orderItem' document must include a denormalized 'userId' field from its parent 'Order' for authorization independence, eliminating `get()` calls in rules. Access is restricted to the owning user or an administrator.",
+          "params": [
+            {
+              "name": "orderId",
+              "description": "The unique identifier of the parent order."
+            },
+            {
+              "name": "orderItemId",
+              "description": "The unique identifier for an item within the order."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This Firestore structure is designed following the core principles of Authorization Independence, Structural Segregation, and Queryable Access Patterns (QAPs). It prioritizes secure, scalable, and debuggable rules by denormalizing authorization contexts and segregating data based on security posture.\n\n**Authorization Independence (Strategy A):**\n*   For `OrderItem` entities, the `userId` field will be denormalized and stored directly within each `orderItem` document. This is critical as it eliminates the need for `get()` calls to the parent `Order` document within security rules when authorizing access to `OrderItem`s, allowing atomic operations and simplifying rule logic. Without this denormalization, an `OrderItem`'s access would depend on its parent `Order`'s `userId` field, violating this critical principle.\n*   Similarly, for `Order` entities, the `userId` is directly available within the document, ensuring that customer access rules can be evaluated without dependency on external documents.\n\n**Structural Segregation (Strategy B):**\n*   Products are segregated into two distinct top-level collections: `/products/{productId}` and `/public_products/{productId}`. The `/products/{productId}` collection serves as the master record, accessible only by administrators for full CRUD operations, regardless of the product's `isActive` status. This provides a homogeneous security posture for all documents within this collection (admin-only access).\n*   The `/public_products/{productId}` collection is a denormalized, read-only view containing *only* products where `isActive` is `true`. This collection is accessible by all authenticated users (customers) for browsing and listing. This strict segregation ensures that documents with different security requirements are not mixed, simplifying security rules immensely and guaranteeing QAPs for customer listings.\n\n**Queryable Access Patterns (QAPs):**\n*   The segregation of active products into `/public_products/{productId}` directly enables QAPs for customer product listings. Since this collection *only* contains active products, a customer's `list` query against this collection will inherently only retrieve active products, and the security rule can simply `allow list: if request.auth.uid != null;` (or similar for authenticated users). No complex filtering logic is needed in the rules to enforce `isActive: true` because the structure itself enforces it.\n*   For user-specific data like `orders` and `orderItems`, the `userId` field is embedded within the document. This enables rules to require `request.query.where.userId == request.auth.uid` for customer `list` operations, which is a QAP-compliant pattern. This means customers can only query for their own data, and the rules can enforce this client-side filter.\n\n**DBAC (Strategy C.4):**\n*   User roles are stored in the `/users/{userId}` collection (`role` field) and further augmented by an existence-based collection `/roles_admin/{adminId}`. This allows for quick, atomic checks for admin privileges using `get(/roles_admin/$(request.auth.uid)).exists()`, which is a robust DBAC implementation without relying on custom claims."
+  }
+}
