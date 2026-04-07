@@ -2,6 +2,7 @@
 "use client"
 
 import { useMemo, useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
 import { useCollection, useFirestore, useMemoFirebase, updateDocumentNonBlocking } from '@/firebase';
 import { collection, query, orderBy, doc } from 'firebase/firestore';
 import { 
@@ -35,14 +36,17 @@ import { toast } from '@/hooks/use-toast';
 
 export default function AdminOrdersPage() {
   const db = useFirestore();
+  const { isAdmin, isLoading: isAuthLoading } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
 
   // Real-time query for all orders, sorted by creation date
+  // Guarded by isAdmin to prevent permission errors for non-admin users
   const ordersQuery = useMemoFirebase(() => {
+    if (isAuthLoading || !isAdmin) return null;
     return query(collection(db, 'orders'), orderBy('createdAt', 'desc'));
-  }, [db]);
+  }, [db, isAdmin, isAuthLoading]);
 
-  const { data: orders, isLoading } = useCollection<Order>(ordersQuery);
+  const { data: orders, isLoading: isOrdersLoading } = useCollection<Order>(ordersQuery);
 
   // Client-side filtering for search
   const filteredOrders = useMemo(() => {
@@ -65,6 +69,8 @@ export default function AdminOrdersPage() {
       description: `Order #${orderId.slice(-6).toUpperCase()} is now marked as ${newStatus}.`,
     });
   };
+
+  const isLoading = isAuthLoading || isOrdersLoading;
 
   return (
     <div className="flex flex-col gap-6">
