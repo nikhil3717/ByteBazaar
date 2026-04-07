@@ -1,0 +1,35 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "electronics-1",
+      "description": "High-end headphones on a wooden table",
+      "imageUrl": "https://picsum.photos/seed/elec1/800/600",
+      "imageHint": "electronics headphones"
+    },
+    {
+      "id": "fashion-1",
+      "description": "Minimalist white sneakers on a light background",
+      "imageUrl": "https://picsum.photos/seed/fash1/800/600",
+      "imageHint": "fashion sneakers"
+    },
+    {
+      "id": "home-1",
+      "description": "Modern interior with a sleek lamp and chair",
+      "imageUrl": "https://picsum.photos/seed/home1/800/600",
+      "imageHint": "home interior"
+    },
+    {
+      "id": "beauty-1",
+      "description": "Natural skin care products and botanical elements",
+      "imageUrl": "https://picsum.photos/seed/beau1/800/600",
+      "imageHint": "beauty cosmetics"
+    },
+    {
+      "id": "gadget-1",
+      "description": "Latest smartphone and smartwatch on a desk",
+      "imageUrl": "https://picsum.photos/seed/gadg1/800/600",
+      "imageHint": "gadget tech"
+    }
+  ]
+}
