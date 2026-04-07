@@ -1,65 +1,71 @@
 
 "use client"
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import type { User, Role } from '@/lib/types';
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { useUser, useFirestore, useAuth as useFirebaseAuth } from '@/firebase';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import type { User as AppUser, Role } from '@/lib/types';
+import { updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 interface AuthContextType {
-  user: User | null;
-  login: (email: string, role: Role) => void;
-  register: (name: string, email: string, role: Role) => void;
-  logout: () => void;
-  isAdmin: boolean;
+  user: AppUser | null;
   isLoading: boolean;
+  isAdmin: boolean;
+  logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user: firebaseUser, isUserLoading } = useUser();
+  const db = useFirestore();
+  const auth = useFirebaseAuth();
+  const [appUser, setAppUser] = useState<AppUser | null>(null);
+  const [isAppLoading, setIsAppLoading] = useState(true);
 
   useEffect(() => {
-    const savedUser = localStorage.getItem('byte_bazaar_user');
-    if (savedUser) {
-      setUser(JSON.parse(savedUser));
+    async function syncUser() {
+      if (firebaseUser) {
+        const userRef = doc(db, 'users', firebaseUser.uid);
+        const userDoc = await getDoc(userRef);
+
+        if (userDoc.exists()) {
+          setAppUser(userDoc.data() as AppUser);
+        } else {
+          // Fallback if doc doesn't exist yet (should be created on register)
+          const newUser: AppUser = {
+            id: firebaseUser.uid,
+            name: firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User',
+            email: firebaseUser.email || '',
+            role: 'customer',
+            createdAt: new Date().toISOString()
+          };
+          setAppUser(newUser);
+        }
+      } else {
+        setAppUser(null);
+      }
+      setIsAppLoading(false);
     }
-    setIsLoading(false);
-  }, []);
 
-  const login = (email: string, role: Role) => {
-    const mockUser: User = {
-      id: Math.random().toString(36).substr(2, 9),
-      name: email.split('@')[0],
-      email: email,
-      role: role,
-      createdAt: new Date().toISOString()
-    };
-    setUser(mockUser);
-    localStorage.setItem('byte_bazaar_user', JSON.stringify(mockUser));
-  };
-
-  const register = (name: string, email: string, role: Role) => {
-    const mockUser: User = {
-      id: Math.random().toString(36).substr(2, 9),
-      name: name,
-      email: email,
-      role: role,
-      createdAt: new Date().toISOString()
-    };
-    setUser(mockUser);
-    localStorage.setItem('byte_bazaar_user', JSON.stringify(mockUser));
-  };
+    if (!isUserLoading) {
+      syncUser();
+    }
+  }, [firebaseUser, isUserLoading, db]);
 
   const logout = () => {
-    setUser(null);
-    localStorage.removeItem('byte_bazaar_user');
+    auth.signOut();
   };
 
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = appUser?.role === 'admin';
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, isAdmin, isLoading }}>
+    <AuthContext.Provider value={{ 
+      user: appUser, 
+      isLoading: isUserLoading || isAppLoading, 
+      isAdmin, 
+      logout 
+    }}>
       {children}
     </AuthContext.Provider>
   );

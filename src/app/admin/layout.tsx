@@ -1,9 +1,11 @@
 
 "use client"
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
 import { 
   LayoutDashboard, 
   Package, 
@@ -12,17 +14,25 @@ import {
   Settings, 
   PlusCircle,
   Menu,
-  ChevronLeft
+  Bell
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Badge } from '@/components/ui/badge';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, isAdmin, isLoading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const db = useFirestore();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+
+  // Real-time notification for pending orders
+  const pendingOrdersQuery = useMemoFirebase(() => {
+    return query(collection(db, 'orders'), where('status', '==', 'pending'));
+  }, [db]);
+  const { data: pendingOrders } = useCollection(pendingOrdersQuery);
 
   useEffect(() => {
     if (!isLoading && (!user || !isAdmin)) {
@@ -36,7 +46,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { label: 'Overview', icon: LayoutDashboard, href: '/admin' },
     { label: 'Products', icon: Package, href: '/admin/products' },
     { label: 'Add Product', icon: PlusCircle, href: '/admin/products/new' },
-    { label: 'Orders', icon: ShoppingCart, href: '/admin/orders' },
+    { label: 'Orders', icon: ShoppingCart, href: '/admin/orders', badge: pendingOrders?.length },
     { label: 'Customers', icon: Users, href: '/admin/customers' },
     { label: 'Settings', icon: Settings, href: '/admin/settings' },
   ];
@@ -57,10 +67,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Link key={item.href} href={item.href}>
               <Button
                 variant={isActive ? 'default' : 'ghost'}
-                className={`w-full justify-start gap-3 h-12 ${isActive ? '' : 'text-muted-foreground hover:text-foreground'}`}
+                className={`w-full justify-start gap-3 h-12 relative ${isActive ? '' : 'text-muted-foreground hover:text-foreground'}`}
               >
                 <item.icon className="h-5 w-5" />
                 {item.label}
+                {item.badge && item.badge > 0 && (
+                  <Badge variant="destructive" className="ml-auto h-5 w-5 p-0 flex items-center justify-center rounded-full text-[10px]">
+                    {item.badge}
+                  </Badge>
+                )}
               </Button>
             </Link>
           );
@@ -117,6 +132,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
           
           <div className="flex items-center gap-4">
+            <Button variant="ghost" size="icon" className="relative">
+              <Bell className="h-5 w-5" />
+              {pendingOrders && pendingOrders.length > 0 && (
+                <span className="absolute top-2 right-2 h-2 w-2 bg-destructive rounded-full" />
+              )}
+            </Button>
             <Link href="/" target="_blank">
               <Button variant="outline" size="sm">View Site</Button>
             </Link>

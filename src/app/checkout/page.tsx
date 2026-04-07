@@ -5,6 +5,9 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
+import { useFirestore } from '@/firebase';
+import { collection, doc, serverTimestamp } from 'firebase/firestore';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { MOCK_PRODUCTS } from '@/lib/mock-data';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +20,7 @@ import Link from 'next/link';
 
 export default function CheckoutPage() {
   const router = useRouter();
+  const db = useFirestore();
   const { items, clearCart } = useCart();
   const { user } = useAuth();
   const [isProcessing, setIsProcessing] = useState(false);
@@ -33,23 +37,56 @@ export default function CheckoutPage() {
 
   const handlePlaceOrder = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) return;
+    
     setIsProcessing(true);
     
-    // Simulate order placement
+    const formData = new FormData(e.currentTarget as HTMLFormElement);
+    const orderData = {
+      userId: user.id,
+      totalAmount: total,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+      shippingAddress: {
+        fullName: formData.get('fullName'),
+        address: formData.get('address'),
+        city: formData.get('city'),
+        state: formData.get('state'),
+        pin: formData.get('pin'),
+        phone: formData.get('phone'),
+      },
+      items: cartDetails.map(item => ({
+        productId: item?.id,
+        name: item?.name,
+        price: item?.price,
+        quantity: item?.quantity,
+        weight: item?.weight,
+        weightUnit: item?.weightUnit
+      }))
+    };
+
+    const ordersRef = collection(db, 'orders');
+    addDocumentNonBlocking(ordersRef, orderData);
+
+    // Optimistic success
     setTimeout(() => {
       clearCart();
       setIsProcessing(false);
       toast({
         title: "Order Placed Successfully",
-        description: "Your order ID is #BB-" + Math.floor(Math.random() * 90000 + 10000),
+        description: "Your order has been sent to our team for processing.",
       });
       router.push('/');
-    }, 2000);
+    }, 1500);
   };
 
   if (items.length === 0) {
-    router.push('/');
-    return null;
+    return (
+       <div className="container mx-auto px-4 py-24 text-center">
+         <h1 className="text-2xl font-bold mb-4">Your cart is empty</h1>
+         <Link href="/"><Button>Go Shopping</Button></Link>
+       </div>
+    )
   }
 
   return (
@@ -72,27 +109,27 @@ export default function CheckoutPage() {
               <CardContent className="grid sm:grid-cols-2 gap-4">
                 <div className="space-y-2 col-span-full">
                   <Label htmlFor="fullName">Full Name</Label>
-                  <Input id="fullName" placeholder="John Doe" required defaultValue={user?.name} />
+                  <Input name="fullName" id="fullName" placeholder="John Doe" required defaultValue={user?.name} />
                 </div>
                 <div className="space-y-2 col-span-full">
                   <Label htmlFor="address">Address</Label>
-                  <Input id="address" placeholder="123 Main St, Suite 456" required />
+                  <Input name="address" id="address" placeholder="123 Main St, Suite 456" required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="city">City</Label>
-                  <Input id="city" placeholder="Mumbai" required />
+                  <Input name="city" id="city" placeholder="Mumbai" required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="state">State</Label>
-                  <Input id="state" placeholder="Maharashtra" required />
+                  <Input name="state" id="state" placeholder="Maharashtra" required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="pin">PIN Code</Label>
-                  <Input id="pin" placeholder="400001" required />
+                  <Input name="pin" id="pin" placeholder="400001" required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="phone">Phone Number</Label>
-                  <Input id="phone" placeholder="+91 98765 43210" required />
+                  <Input name="phone" id="phone" placeholder="+91 98765 43210" required />
                 </div>
               </CardContent>
             </Card>

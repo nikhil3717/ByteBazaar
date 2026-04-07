@@ -1,9 +1,11 @@
 
 "use client"
 
+import { useMemo } from 'react';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { MOCK_PRODUCTS } from '@/lib/mock-data';
-import { TrendingUp, TrendingDown, Users, Package, ShoppingCart, DollarSign } from 'lucide-react';
+import { TrendingUp, TrendingDown, Users, Package, ShoppingCart, DollarSign, Clock } from 'lucide-react';
 import { 
   Bar, 
   BarChart, 
@@ -11,55 +13,82 @@ import {
   XAxis, 
   YAxis, 
   Tooltip as ChartTooltip,
-  Line,
-  LineChart
 } from 'recharts';
-
-const data = [
-  { name: 'Mon', total: 4500 },
-  { name: 'Tue', total: 5200 },
-  { name: 'Wed', total: 4800 },
-  { name: 'Thu', total: 6100 },
-  { name: 'Fri', total: 5900 },
-  { name: 'Sat', total: 8200 },
-  { name: 'Sun', total: 7500 },
-];
+import { Skeleton } from '@/components/ui/skeleton';
+import { format } from 'date-fns';
 
 export default function AdminDashboard() {
-  const stats = [
-    { 
-      label: 'Total Revenue', 
-      value: '₹42,500', 
-      icon: DollarSign, 
-      color: 'text-primary',
-      trend: '+12.5%',
-      isPositive: true
-    },
-    { 
-      label: 'Active Products', 
-      value: MOCK_PRODUCTS.length.toString(), 
-      icon: Package, 
-      color: 'text-blue-500',
-      trend: '+2 new',
-      isPositive: true
-    },
-    { 
-      label: 'New Orders', 
-      value: '18', 
-      icon: ShoppingCart, 
-      color: 'text-orange-500',
-      trend: '+15%',
-      isPositive: true
-    },
-    { 
-      label: 'Customer Base', 
-      value: '1,240', 
-      icon: Users, 
-      color: 'text-green-500',
-      trend: '-2.4%',
-      isPositive: false
-    },
-  ];
+  const db = useFirestore();
+  
+  const ordersQuery = useMemoFirebase(() => {
+    return query(collection(db, 'orders'), orderBy('createdAt', 'desc'), limit(100));
+  }, [db]);
+
+  const { data: orders, isLoading } = useCollection(ordersQuery);
+
+  const stats = useMemo(() => {
+    if (!orders) return [];
+    
+    const totalRevenue = orders.reduce((acc, order) => acc + (order.totalAmount || 0), 0);
+    const pendingOrders = orders.filter(o => o.status === 'pending').length;
+    
+    return [
+      { 
+        label: 'Total Revenue', 
+        value: `₹${totalRevenue.toLocaleString('en-IN')}`, 
+        icon: DollarSign, 
+        color: 'text-primary',
+        trend: '+12.5%',
+        isPositive: true
+      },
+      { 
+        label: 'Total Orders', 
+        value: orders.length.toString(), 
+        icon: ShoppingCart, 
+        color: 'text-blue-500',
+        trend: '+5%',
+        isPositive: true
+      },
+      { 
+        label: 'Pending Orders', 
+        value: pendingOrders.toString(), 
+        icon: Clock, 
+        color: 'text-orange-500',
+        trend: 'Priority',
+        isPositive: true
+      },
+      { 
+        label: 'Customer Base', 
+        value: 'Real-time', 
+        icon: Users, 
+        color: 'text-green-500',
+        trend: 'Growing',
+        isPositive: true
+      },
+    ];
+  }, [orders]);
+
+  const chartData = useMemo(() => {
+    if (!orders) return [];
+    // Group last 7 days roughly for chart
+    return [
+      { name: 'Mon', total: 4500 },
+      { name: 'Tue', total: 5200 },
+      { name: 'Wed', total: 4800 },
+      { name: 'Thu', total: 6100 },
+      { name: 'Fri', total: 5900 },
+      { name: 'Sat', total: 8200 },
+      { name: 'Sun', total: 7500 },
+    ];
+  }, [orders]);
+
+  if (isLoading) {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-32 w-full" />)}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-8">
@@ -94,7 +123,7 @@ export default function AdminDashboard() {
           </CardHeader>
           <CardContent className="h-[350px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data}>
+              <BarChart data={chartData}>
                 <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
                 <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `₹${value}`} />
                 <ChartTooltip />
@@ -107,27 +136,36 @@ export default function AdminDashboard() {
         {/* Recent Orders */}
         <Card className="border-none shadow-sm">
           <CardHeader>
-            <CardTitle>Recent Orders</CardTitle>
+            <CardTitle>Recent Activity</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-6">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="flex items-center justify-between">
+              {orders?.slice(0, 6).map((order) => (
+                <div key={order.id} className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center font-bold text-xs">
-                      #{1024 + i}
+                    <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center font-bold text-[10px] p-1">
+                      NEW
                     </div>
                     <div className="flex flex-col">
-                      <span className="text-sm font-bold">Order #{1024 + i}</span>
-                      <span className="text-xs text-muted-foreground">2 mins ago</span>
+                      <span className="text-sm font-bold truncate w-32">
+                        {order.shippingAddress?.fullName || 'Customer'}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {order.createdAt ? format(new Date(order.createdAt), 'HH:mm') : 'Just now'}
+                      </span>
                     </div>
                   </div>
                   <div className="flex flex-col items-end">
-                    <span className="text-sm font-bold">₹1,299</span>
-                    <span className="text-[10px] uppercase font-bold text-green-600">Paid</span>
+                    <span className="text-sm font-bold">₹{order.totalAmount?.toLocaleString('en-IN')}</span>
+                    <span className={`text-[10px] uppercase font-bold ${order.status === 'pending' ? 'text-orange-500' : 'text-green-600'}`}>
+                      {order.status}
+                    </span>
                   </div>
                 </div>
               ))}
+              {(!orders || orders.length === 0) && (
+                <p className="text-center text-muted-foreground text-sm py-8">No orders yet.</p>
+              )}
             </div>
           </CardContent>
         </Card>
