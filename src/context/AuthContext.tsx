@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
@@ -9,13 +10,14 @@ import {
   initiateEmailSignUp,
   setDocumentNonBlocking
 } from '@/firebase';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import type { User as AppUser, Role } from '@/lib/types';
 
 interface AuthContextType {
   user: AppUser | null;
   isLoading: boolean;
   isAdmin: boolean;
+  isSynced: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string, role: Role) => Promise<void>;
   logout: () => void;
@@ -29,22 +31,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const auth = useFirebaseAuth();
   const [appUser, setAppUser] = useState<AppUser | null>(null);
   const [isAppLoading, setIsAppLoading] = useState(true);
+  const [isSynced, setIsSynced] = useState(false);
 
   useEffect(() => {
     async function syncUser() {
       if (firebaseUser) {
+        setIsSynced(false);
         const userRef = doc(db, 'users', firebaseUser.uid);
         const userDoc = await getDoc(userRef);
 
+        let currentUser: AppUser;
+
         if (userDoc.exists()) {
-          const userData = userDoc.data() as AppUser;
-          setAppUser(userData);
-          
-          if (userData.role === 'admin') {
-            const adminRef = doc(db, 'roles_admin', firebaseUser.uid);
-            setDocumentNonBlocking(adminRef, { uid: firebaseUser.uid }, { merge: true });
-          }
+          currentUser = userDoc.data() as AppUser;
         } else {
+          // Fallback for new registration synchronization
           let name = firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User';
           let role: Role = 'customer';
           
@@ -62,7 +63,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
           }
 
-          const newUser: AppUser = {
+          currentUser = {
             id: firebaseUser.uid,
             name,
             email: firebaseUser.email || '',
@@ -70,17 +71,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             createdAt: new Date().toISOString()
           };
 
-          setDocumentNonBlocking(userRef, newUser, { merge: true });
-          
-          if (role === 'admin') {
-            const adminRef = doc(db, 'roles_admin', firebaseUser.uid);
-            setDocumentNonBlocking(adminRef, { uid: firebaseUser.uid }, { merge: true });
-          }
-
-          setAppUser(newUser);
+          // Use blocking setDoc here for initial registration to ensure structural integrity
+          await setDoc(userRef, currentUser, { merge: true });
         }
+
+        // Administrative Sentinel Sync: CRITICAL for Security Rules
+        if (currentUser.role === 'admin') {
+          const adminRef = doc(db, 'roles_admin', firebaseUser.uid);
+          const adminDoc = await getDoc(adminRef);
+          if (!adminDoc.exists()) {
+            // Use blocking setDoc to guarantee the sentinel exists before UI rendering
+            await setDoc(adminRef, { uid: firebaseUser.uid, syncedAt: new Date().toISOString() });
+          }
+        }
+
+        setAppUser(currentUser);
+        setIsSynced(true);
       } else {
         setAppUser(null);
+        setIsSynced(true);
       }
       setIsAppLoading(false);
     }
@@ -103,6 +112,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = () => {
     auth.signOut();
+    setAppUser(null);
   };
 
   const isAdmin = appUser?.role === 'admin';
@@ -112,6 +122,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user: appUser, 
       isLoading: isUserLoading || isAppLoading, 
       isAdmin, 
+      isSynced,
       login,
       register,
       logout 

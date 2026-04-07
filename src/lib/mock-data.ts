@@ -1,5 +1,6 @@
 
 import type { Product } from './types';
+import placeholderData from '@/app/lib/placeholder-images.json';
 
 export const CATEGORIES = [
   'Electronics',
@@ -8,6 +9,10 @@ export const CATEGORIES = [
   'Beauty',
   'Gadgets'
 ];
+
+const getPlaceholderImage = (id: string) => {
+  return placeholderData.placeholderImages.find(img => img.id === id)?.imageUrl || 'https://placehold.co/600x400';
+};
 
 export const MOCK_PRODUCTS: Product[] = [
   {
@@ -19,7 +24,7 @@ export const MOCK_PRODUCTS: Product[] = [
     weight: 250,
     weightUnit: 'grams',
     stock: 12,
-    images: ['https://picsum.photos/seed/elec1/800/600'],
+    images: [getPlaceholderImage('electronics-1')],
     isActive: true,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
@@ -33,7 +38,7 @@ export const MOCK_PRODUCTS: Product[] = [
     weight: 0.8,
     weightUnit: 'kg',
     stock: 25,
-    images: ['https://picsum.photos/seed/fash1/800/600'],
+    images: [getPlaceholderImage('fashion-1')],
     isActive: true,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
@@ -47,7 +52,7 @@ export const MOCK_PRODUCTS: Product[] = [
     weight: 1.2,
     weightUnit: 'kg',
     stock: 8,
-    images: ['https://picsum.photos/seed/home1/800/600'],
+    images: [getPlaceholderImage('home-1')],
     isActive: true,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
@@ -61,7 +66,7 @@ export const MOCK_PRODUCTS: Product[] = [
     weight: 50,
     weightUnit: 'grams',
     stock: 50,
-    images: ['https://picsum.photos/seed/beau1/800/600'],
+    images: [getPlaceholderImage('beauty-1')],
     isActive: true,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
@@ -75,7 +80,7 @@ export const MOCK_PRODUCTS: Product[] = [
     weight: 45,
     weightUnit: 'grams',
     stock: 15,
-    images: ['https://picsum.photos/seed/gadg1/800/600'],
+    images: [getPlaceholderImage('gadget-1')],
     isActive: true,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()

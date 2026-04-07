@@ -36,15 +36,15 @@ import { toast } from '@/hooks/use-toast';
 
 export default function AdminOrdersPage() {
   const db = useFirestore();
-  const { isAdmin, isLoading: isAuthLoading } = useAuth();
+  const { isAdmin, isLoading: isAuthLoading, isSynced } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
 
   // Real-time query for all orders, sorted by creation date
-  // Guarded by isAdmin to prevent permission errors for non-admin users
+  // Guarded by isAdmin and isSynced to prevent permission errors
   const ordersQuery = useMemoFirebase(() => {
-    if (isAuthLoading || !isAdmin) return null;
+    if (isAuthLoading || !isAdmin || !isSynced) return null;
     return query(collection(db, 'orders'), orderBy('createdAt', 'desc'));
-  }, [db, isAdmin, isAuthLoading]);
+  }, [db, isAdmin, isAuthLoading, isSynced]);
 
   const { data: orders, isLoading: isOrdersLoading } = useCollection<Order>(ordersQuery);
 
@@ -60,17 +60,15 @@ export default function AdminOrdersPage() {
 
   const handleStatusChange = (orderId: string, newStatus: OrderStatus) => {
     const orderRef = doc(db, 'orders', orderId);
-    
-    // Update Firestore status non-blocking for a smooth UI experience
     updateDocumentNonBlocking(orderRef, { status: newStatus });
     
     toast({
       title: "Status Updated",
-      description: `Order #${orderId.slice(-6).toUpperCase()} is now marked as ${newStatus}.`,
+      description: `Order #${orderId.slice(-6).toUpperCase()} is now ${newStatus}.`,
     });
   };
 
-  const isLoading = isAuthLoading || isOrdersLoading;
+  const isLoading = isAuthLoading || isOrdersLoading || !isSynced;
 
   return (
     <div className="flex flex-col gap-6">
@@ -106,7 +104,7 @@ export default function AdminOrdersPage() {
             <div className="py-24 text-center">
               <div className="flex flex-col items-center gap-2">
                 <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-                <p className="text-muted-foreground font-medium">Syncing with database...</p>
+                <p className="text-muted-foreground font-medium">Syncing order data...</p>
               </div>
             </div>
           ) : filteredOrders.length === 0 ? (

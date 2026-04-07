@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
@@ -22,29 +22,36 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 import { Badge } from '@/components/ui/badge';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { user, isAdmin, isLoading } = useAuth();
+  const { user, isAdmin, isLoading, isSynced } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const db = useFirestore();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   // Real-time notification for pending orders
-  // SECURITY: Only execute this query if the user is confirmed as an admin.
-  // This prevents permission errors for non-admin users during the initial load/redirect phase.
+  // SECURITY: Only execute this query if the user is confirmed as an admin AND synced.
+  // This prevents permission errors during the initial sync phase.
   const pendingOrdersQuery = useMemoFirebase(() => {
-    if (isLoading || !isAdmin) return null;
+    if (isLoading || !isAdmin || !isSynced) return null;
     return query(collection(db, 'orders'), where('status', '==', 'pending'));
-  }, [db, isAdmin, isLoading]);
+  }, [db, isAdmin, isLoading, isSynced]);
   
   const { data: pendingOrders } = useCollection(pendingOrdersQuery);
 
   useEffect(() => {
-    if (!isLoading && (!user || !isAdmin)) {
+    if (!isLoading && isSynced && (!user || !isAdmin)) {
       router.push('/login');
     }
-  }, [user, isAdmin, isLoading, router]);
+  }, [user, isAdmin, isLoading, isSynced, router]);
 
-  if (isLoading || !user || !isAdmin) return null;
+  if (isLoading || !user || !isAdmin || !isSynced) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        <p className="text-muted-foreground font-medium animate-pulse">Verifying Admin Privileges...</p>
+      </div>
+    );
+  }
 
   const menuItems = [
     { label: 'Overview', icon: LayoutDashboard, href: '/admin' },
@@ -91,7 +98,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             {user.name[0].toUpperCase()}
           </div>
           <div className="flex flex-col">
-            <span className="text-sm font-bold">{user.name}</span>
+            <span className="text-sm font-bold truncate w-24">{user.name}</span>
             <span className="text-xs text-muted-foreground">Administrator</span>
           </div>
         </div>
@@ -101,13 +108,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <div className="flex min-h-screen bg-background">
-      {/* Desktop Sidebar */}
       <aside className={`hidden lg:block transition-all duration-300 ${isSidebarOpen ? 'w-64' : 'w-0 overflow-hidden'}`}>
         <SidebarContent />
       </aside>
 
       <div className="flex-1 flex flex-col">
-        {/* Admin Header */}
         <header className="h-16 border-b bg-card flex items-center justify-between px-4 lg:px-8">
           <div className="flex items-center gap-4">
             <Button 
@@ -151,7 +156,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
         </header>
 
-        {/* Content Area */}
         <main className="flex-1 p-4 lg:p-8 animate-fade-in">
           {children}
         </main>
