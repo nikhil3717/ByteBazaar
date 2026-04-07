@@ -31,10 +31,10 @@ export default function RegisterPage() {
       return;
     }
     
-    register(name, email, role);
+    register(name, email, password, role);
     toast({
-      title: "Account Created",
-      description: `Welcome, ${name}! You have signed up as ${role === 'admin' ? 'an Administrator' : 'a Customer'}.`,
+      title: "Creating Account...",
+      description: `Setting up your profile as ${role === 'admin' ? 'an Administrator' : 'a Customer'}.`,
     });
     router.push(role === 'admin' ? '/admin' : '/');
   };

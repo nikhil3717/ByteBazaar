@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from 'react';
@@ -29,10 +30,10 @@ export default function LoginPage() {
       return;
     }
     
-    login(email, role);
+    login(email, password);
     toast({
-      title: "Success",
-      description: `Logged in as ${role === 'admin' ? 'Admin' : 'Customer'}.`,
+      title: "Logging in...",
+      description: `Checking credentials for ${role === 'admin' ? 'Admin' : 'Customer'} account.`,
     });
     router.push(role === 'admin' ? '/admin' : '/');
   };
