@@ -1,0 +1,149 @@
+
+"use client"
+
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/context/AuthContext';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where, orderBy } from 'firebase/firestore';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { Package, ChevronRight, ShoppingBag, Clock, CheckCircle2, Truck, XCircle } from 'lucide-react';
+import { format } from 'date-fns';
+import Link from 'next/link';
+import type { Order, OrderStatus } from '@/lib/types';
+
+const StatusIcon = ({ status }: { status: OrderStatus }) => {
+  switch (status) {
+    case 'pending': return <Clock className="h-4 w-4 text-orange-500" />;
+    case 'processing': return <Package className="h-4 w-4 text-blue-500" />;
+    case 'shipped': return <Truck className="h-4 w-4 text-primary" />;
+    case 'delivered': return <CheckCircle2 className="h-4 w-4 text-green-600" />;
+    case 'cancelled': return <XCircle className="h-4 w-4 text-destructive" />;
+    default: return <Package className="h-4 w-4" />;
+  }
+};
+
+export default function MyOrdersPage() {
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const router = useRouter();
+  const db = useFirestore();
+
+  // Redirect if not logged in
+  useEffect(() => {
+    if (!isAuthLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isAuthLoading, router]);
+
+  // Query user's orders
+  const ordersQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(
+      collection(db, 'orders'),
+      where('userId', '==', user.id),
+      orderBy('createdAt', 'desc')
+    );
+  }, [db, user]);
+
+  const { data: orders, isLoading: isOrdersLoading } = useCollection<Order>(ordersQuery);
+
+  if (isAuthLoading || (isOrdersLoading && !orders)) {
+    return (
+      <div className="container mx-auto px-4 py-24 flex flex-col items-center justify-center gap-4">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        <p className="text-muted-foreground font-medium">Loading your orders...</p>
+      </div>
+    );
+  }
+
+  if (!user) return null;
+
+  return (
+    <div className="container mx-auto px-4 py-12 max-w-4xl">
+      <div className="flex flex-col gap-2 mb-8">
+        <h1 className="text-4xl font-headline font-bold">My Orders</h1>
+        <p className="text-muted-foreground">Track and manage your recent purchases.</p>
+      </div>
+
+      {orders?.length === 0 ? (
+        <Card className="border-dashed border-2 py-12">
+          <CardContent className="flex flex-col items-center text-center gap-6">
+            <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center text-muted-foreground/50">
+              <ShoppingBag className="h-10 w-10" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-xl font-bold">No orders found</h3>
+              <p className="text-muted-foreground max-w-xs">You haven't placed any orders yet. Start exploring our premium collection.</p>
+            </div>
+            <Link href="/">
+              <Button className="rounded-full px-8">Browse Store</Button>
+            </Link>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="flex flex-col gap-6">
+          {orders?.map((order) => (
+            <Card key={order.id} className="overflow-hidden border-none shadow-sm bg-card/50 hover:shadow-md transition-shadow">
+              <CardHeader className="pb-4 bg-muted/30">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <p className="text-xs font-mono font-bold text-primary uppercase tracking-tighter">
+                      Order #{order.id.slice(-8).toUpperCase()}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      Placed on {order.createdAt ? format(new Date(order.createdAt), 'MMMM dd, yyyy') : 'Recently'}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Badge variant="outline" className="h-8 gap-2 capitalize bg-background font-bold">
+                      <StatusIcon status={order.status} />
+                      {order.status}
+                    </Badge>
+                    <p className="text-lg font-bold text-primary">₹{order.totalAmount.toLocaleString('en-IN')}</p>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className="p-6">
+                  <div className="flex flex-col gap-4">
+                    {order.items?.map((item, idx) => (
+                      <div key={idx} className="flex items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                          <div className="h-10 w-10 rounded bg-muted flex items-center justify-center">
+                            <Package className="h-5 w-5 text-muted-foreground" />
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold line-clamp-1">{item.name}</p>
+                            <p className="text-xs text-muted-foreground">Quantity: {item.quantity}</p>
+                          </div>
+                        </div>
+                        <p className="text-sm font-semibold">₹{(item.price * item.quantity).toLocaleString('en-IN')}</p>
+                      </div>
+                    ))}
+                  </div>
+                  
+                  <Separator className="my-6" />
+                  
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Shipping To</p>
+                      <p className="text-sm font-medium">{order.shippingAddress?.fullName}</p>
+                      <p className="text-xs text-muted-foreground">{order.shippingAddress?.city}, {order.shippingAddress?.pin}</p>
+                    </div>
+                    <Button variant="outline" size="sm" className="gap-2 group">
+                      View Details
+                      <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
