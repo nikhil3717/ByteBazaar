@@ -12,6 +12,7 @@ import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
+import { AuthPromptDialog } from '@/components/auth/AuthPromptDialog';
 
 export default function ProductDetailPage() {
   const { id } = useParams();
@@ -20,6 +21,7 @@ export default function ProductDetailPage() {
   const { user } = useAuth();
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
+  const [isAuthDialogOpen, setIsAuthDialogOpen] = useState(false);
 
   const product = MOCK_PRODUCTS.find(p => p.id === id);
 
@@ -49,12 +51,7 @@ export default function ProductDetailPage() {
 
   const handleBuyNow = () => {
     if (!user) {
-      toast({
-        title: "Authentication required",
-        description: "Please login to proceed with your purchase.",
-        variant: "destructive"
-      });
-      router.push('/login');
+      setIsAuthDialogOpen(true);
       return;
     }
     addItem(product.id, quantity);
@@ -204,6 +201,11 @@ export default function ProductDetailPage() {
           </div>
         </div>
       </div>
+
+      <AuthPromptDialog 
+        open={isAuthDialogOpen} 
+        onOpenChange={setIsAuthDialogOpen} 
+      />
     </div>
   );
 }

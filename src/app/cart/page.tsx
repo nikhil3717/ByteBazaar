@@ -1,17 +1,24 @@
 
 "use client"
 
+import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
+import { useAuth } from '@/context/AuthContext';
 import { MOCK_PRODUCTS } from '@/lib/mock-data';
 import { Button } from '@/components/ui/button';
 import { Trash2, Minus, Plus, ShoppingBag, ArrowRight, Package } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { AuthPromptDialog } from '@/components/auth/AuthPromptDialog';
 
 export default function CartPage() {
+  const router = useRouter();
+  const { user } = useAuth();
   const { items, removeItem, updateQuantity } = useCart();
+  const [isAuthDialogOpen, setIsAuthDialogOpen] = useState(false);
 
   const cartDetails = items.map(item => {
     const product = MOCK_PRODUCTS.find(p => p.id === item.productId);
@@ -22,6 +29,14 @@ export default function CartPage() {
   const tax = subtotal * 0.18; // 18% GST
   const shipping = subtotal > 1000 ? 0 : 99;
   const total = subtotal + tax + shipping;
+
+  const handleProceedToCheckout = () => {
+    if (!user) {
+      setIsAuthDialogOpen(true);
+    } else {
+      router.push('/checkout');
+    }
+  };
 
   if (items.length === 0) {
     return (
@@ -124,12 +139,13 @@ export default function CartPage() {
                   <span className="text-primary">₹{total.toLocaleString('en-IN')}</span>
                 </div>
               </div>
-              <Link href="/checkout">
-                <Button className="w-full h-12 text-lg font-bold group mt-4">
-                  Proceed to Checkout
-                  <ArrowRight className="h-5 w-5 ml-2 transition-transform group-hover:translate-x-1" />
-                </Button>
-              </Link>
+              <Button 
+                onClick={handleProceedToCheckout}
+                className="w-full h-12 text-lg font-bold group mt-4"
+              >
+                Proceed to Checkout
+                <ArrowRight className="h-5 w-5 ml-2 transition-transform group-hover:translate-x-1" />
+              </Button>
             </CardContent>
           </Card>
           
@@ -141,6 +157,11 @@ export default function CartPage() {
           </div>
         </div>
       </div>
+
+      <AuthPromptDialog 
+        open={isAuthDialogOpen} 
+        onOpenChange={setIsAuthDialogOpen} 
+      />
     </div>
   );
 }
