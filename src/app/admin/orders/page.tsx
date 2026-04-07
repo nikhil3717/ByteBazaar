@@ -29,10 +29,11 @@ import {
   CardTitle 
 } from '@/components/ui/card';
 import { format } from 'date-fns';
-import { ShoppingBag, Search, Filter, Eye } from 'lucide-react';
+import { ShoppingBag, Search, Filter, Eye, Package } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import type { Order, OrderStatus } from '@/lib/types';
 import { toast } from '@/hooks/use-toast';
+import Image from 'next/image';
 
 export default function AdminOrdersPage() {
   const db = useFirestore();
@@ -117,8 +118,8 @@ export default function AdminOrdersPage() {
               <Table>
                 <TableHeader className="bg-muted/50">
                   <TableRow>
-                    <TableHead className="font-bold">Order ID</TableHead>
-                    <TableHead className="font-bold">Date</TableHead>
+                    <TableHead className="font-bold">Order Details</TableHead>
+                    <TableHead className="font-bold">Items</TableHead>
                     <TableHead className="font-bold">Customer</TableHead>
                     <TableHead className="font-bold">Total</TableHead>
                     <TableHead className="font-bold">Status</TableHead>
@@ -128,16 +129,46 @@ export default function AdminOrdersPage() {
                 <TableBody>
                   {filteredOrders.map((order) => (
                     <TableRow key={order.id} className="hover:bg-muted/30 transition-colors">
-                      <TableCell className="font-mono text-xs font-bold text-primary">
-                        #{order.id.slice(-8).toUpperCase()}
+                      <TableCell>
+                        <div className="flex flex-col gap-1">
+                          <span className="font-mono text-xs font-bold text-primary">
+                            #{order.id.slice(-8).toUpperCase()}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground">
+                            {order.createdAt ? format(new Date(order.createdAt), 'MMM dd, HH:mm') : 'N/A'}
+                          </span>
+                        </div>
                       </TableCell>
-                      <TableCell className="text-sm">
-                        {order.createdAt ? format(new Date(order.createdAt), 'MMM dd, HH:mm') : 'N/A'}
+                      <TableCell>
+                        <div className="flex flex-col gap-2 min-w-[200px]">
+                          {order.items?.map((item, idx) => (
+                            <div key={idx} className="flex items-center gap-2">
+                              <div className="relative h-8 w-8 rounded overflow-hidden border bg-muted flex-shrink-0">
+                                {item.imageUrl ? (
+                                  <Image 
+                                    src={item.imageUrl} 
+                                    alt={item.name} 
+                                    fill 
+                                    className="object-cover"
+                                  />
+                                ) : (
+                                  <div className="h-full w-full flex items-center justify-center">
+                                    <Package className="h-4 w-4 text-muted-foreground" />
+                                  </div>
+                                )}
+                              </div>
+                              <div className="flex flex-col leading-tight">
+                                <span className="text-xs font-bold line-clamp-1">{item.name}</span>
+                                <span className="text-[10px] text-muted-foreground">Qty: {item.quantity}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col">
                           <span className="font-bold text-sm">{order.shippingAddress?.fullName || 'Guest'}</span>
-                          <span className="text-xs text-muted-foreground">{order.shippingAddress?.city || 'Unknown'}</span>
+                          <span className="text-xs text-muted-foreground truncate w-32">{order.shippingAddress?.city || 'Unknown'}</span>
                         </div>
                       </TableCell>
                       <TableCell className="font-bold">
@@ -148,7 +179,7 @@ export default function AdminOrdersPage() {
                           defaultValue={order.status} 
                           onValueChange={(val) => handleStatusChange(order.id, val as OrderStatus)}
                         >
-                          <SelectTrigger className="w-[140px] h-9 text-xs font-bold capitalize">
+                          <SelectTrigger className="w-[130px] h-9 text-xs font-bold capitalize">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
