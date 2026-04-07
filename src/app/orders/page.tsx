@@ -39,10 +39,13 @@ export default function MyOrdersPage() {
 
   // Query must filter by userId to satisfy security rules
   const ordersQuery = useMemoFirebase(() => {
-    if (!user || !isSynced) return null;
+    // We must use user.id (which contains the Firebase UID) for the query
+    if (!user || !isSynced || !user.id) return null;
+    
     return query(
       collection(db, 'orders'),
-      where('userId', '==', user.id) // Correct field is userId, value is UID
+      // Security rules REQUIRE an explicit filter on 'userId' field matching current UID
+      where('userId', '==', user.id)
     );
   }, [db, user, isSynced]);
 
@@ -52,7 +55,7 @@ export default function MyOrdersPage() {
     return (
       <div className="container mx-auto px-4 py-24 flex flex-col items-center justify-center gap-4">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-        <p className="text-muted-foreground font-medium">Syncing your orders...</p>
+        <p className="text-muted-foreground font-medium animate-pulse">Syncing your orders...</p>
       </div>
     );
   }
@@ -66,8 +69,8 @@ export default function MyOrdersPage() {
         <p className="text-muted-foreground">Track and manage your recent purchases.</p>
       </div>
 
-      {orders?.length === 0 ? (
-        <Card className="border-dashed border-2 py-12">
+      {!orders || orders.length === 0 ? (
+        <Card className="border-dashed border-2 py-12 bg-card/50">
           <CardContent className="flex flex-col items-center text-center gap-6">
             <div className="h-20 w-20 rounded-full bg-muted flex items-center justify-center text-muted-foreground/50">
               <ShoppingBag className="h-10 w-10" />
@@ -83,13 +86,13 @@ export default function MyOrdersPage() {
         </Card>
       ) : (
         <div className="flex flex-col gap-6">
-          {orders?.map((order) => (
+          {orders.map((order) => (
             <Card key={order.id} className="overflow-hidden border-none shadow-sm bg-card/50 hover:shadow-md transition-shadow">
               <CardHeader className="pb-4 bg-muted/30">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <p className="text-xs font-mono font-bold text-primary uppercase tracking-tighter">
-                      Order #{order.id.slice(-8).toUpperCase()}
+                      Order #{order.id?.slice(-8).toUpperCase() || 'UNKNOWN'}
                     </p>
                     <p className="text-sm text-muted-foreground">
                       {order.createdAt ? format(new Date(order.createdAt), 'MMMM dd, yyyy') : 'Recently'}
@@ -128,8 +131,8 @@ export default function MyOrdersPage() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-1">
                       <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Shipping To</p>
-                      <p className="text-sm font-medium">{order.shippingAddress?.fullName}</p>
-                      <p className="text-xs text-muted-foreground">{order.shippingAddress?.city}, {order.shippingAddress?.pin || order.shippingAddress?.state}</p>
+                      <p className="text-sm font-medium">{order.shippingAddress?.fullName || 'Customer'}</p>
+                      <p className="text-xs text-muted-foreground">{order.shippingAddress?.city || 'Address details'}{order.shippingAddress?.pin ? `, ${order.shippingAddress.pin}` : ''}</p>
                     </div>
                     <Button variant="outline" size="sm" className="gap-2 group">
                       View Details

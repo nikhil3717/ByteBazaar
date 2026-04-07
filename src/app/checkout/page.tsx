@@ -43,7 +43,7 @@ export default function CheckoutPage() {
     
     const formData = new FormData(e.currentTarget as HTMLFormElement);
     const orderData = {
-      userId: user.id, // MUST be userId for security rules
+      userId: user.id, // CRITICAL: Must use userId field for Firestore security rules
       totalAmount: total,
       status: 'pending',
       createdAt: new Date().toISOString(),
