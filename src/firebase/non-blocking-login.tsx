@@ -1,29 +1,39 @@
+
 'use client';
 import {
-  Auth, // Import Auth type for type hinting
+  Auth,
   signInAnonymously,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  // Assume getAuth and app are initialized elsewhere
 } from 'firebase/auth';
 
-/** Initiate anonymous sign-in (non-blocking). */
+/** 
+ * Initiate anonymous sign-in (non-blocking). 
+ * Errors are caught to prevent unhandled promise rejections.
+ */
 export function initiateAnonymousSignIn(authInstance: Auth): void {
-  // CRITICAL: Call signInAnonymously directly. Do NOT use 'await signInAnonymously(...)'.
-  signInAnonymously(authInstance);
-  // Code continues immediately. Auth state change is handled by onAuthStateChanged listener.
+  signInAnonymously(authInstance).catch((error) => {
+    // Auth errors are logged to the console for debugging in the dev overlay.
+    console.error("Anonymous Sign-In Error:", error.code, error.message);
+  });
 }
 
-/** Initiate email/password sign-up (non-blocking). */
+/** 
+ * Initiate email/password sign-up (non-blocking). 
+ * Errors are caught to prevent unhandled promise rejections.
+ */
 export function initiateEmailSignUp(authInstance: Auth, email: string, password: string): void {
-  // CRITICAL: Call createUserWithEmailAndPassword directly. Do NOT use 'await createUserWithEmailAndPassword(...)'.
-  createUserWithEmailAndPassword(authInstance, email, password);
-  // Code continues immediately. Auth state change is handled by onAuthStateChanged listener.
+  createUserWithEmailAndPassword(authInstance, email, password).catch((error) => {
+    console.error("Sign-Up Error:", error.code, error.message);
+  });
 }
 
-/** Initiate email/password sign-in (non-blocking). */
+/** 
+ * Initiate email/password sign-in (non-blocking). 
+ * Errors are caught to prevent unhandled promise rejections.
+ */
 export function initiateEmailSignIn(authInstance: Auth, email: string, password: string): void {
-  // CRITICAL: Call signInWithEmailAndPassword directly. Do NOT use 'await signInWithEmailAndPassword(...)'.
-  signInWithEmailAndPassword(authInstance, email, password);
-  // Code continues immediately. Auth state change is handled by onAuthStateChanged listener.
+  signInWithEmailAndPassword(authInstance, email, password).catch((error) => {
+    console.error("Sign-In Error:", error.code, error.message);
+  });
 }

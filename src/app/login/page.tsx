@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -17,8 +17,15 @@ import Link from 'next/link';
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const { login } = useAuth();
+  const { user, login, isLoading } = useAuth();
   const router = useRouter();
+
+  // Redirect user once they are authenticated
+  useEffect(() => {
+    if (user && !isLoading) {
+      router.push(user.role === 'admin' ? '/admin' : '/');
+    }
+  }, [user, isLoading, router]);
 
   const handleLogin = (role: 'customer' | 'admin') => {
     if (!email || !password) {
@@ -33,9 +40,8 @@ export default function LoginPage() {
     login(email, password);
     toast({
       title: "Logging in...",
-      description: `Checking credentials for ${role === 'admin' ? 'Admin' : 'Customer'} account.`,
+      description: `Attempting to sign in to your ${role === 'admin' ? 'Admin' : 'Customer'} account.`,
     });
-    router.push(role === 'admin' ? '/admin' : '/');
   };
 
   return (
@@ -98,7 +104,7 @@ export default function LoginPage() {
           <Separator />
           <div className="bg-muted/50 p-4 rounded-lg text-xs text-muted-foreground">
             <p className="font-bold mb-1">Demo Account Instructions:</p>
-            <p>Use any email/password to simulate a login. Select "Administrator" tab to access dashboard features.</p>
+            <p>If you don't have an account, please use the "Sign up" link above. Firebase requires valid email formats and passwords of at least 6 characters.</p>
           </div>
         </CardFooter>
       </Card>

@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -18,8 +18,15 @@ export default function RegisterPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const { register } = useAuth();
+  const { user, register, isLoading } = useAuth();
   const router = useRouter();
+
+  // Redirect user once they are authenticated
+  useEffect(() => {
+    if (user && !isLoading) {
+      router.push(user.role === 'admin' ? '/admin' : '/');
+    }
+  }, [user, isLoading, router]);
 
   const handleRegister = (role: 'customer' | 'admin') => {
     if (!name || !email || !password) {
@@ -30,13 +37,21 @@ export default function RegisterPage() {
       });
       return;
     }
+
+    if (password.length < 6) {
+      toast({
+        title: "Weak Password",
+        description: "Password must be at least 6 characters long.",
+        variant: "destructive"
+      });
+      return;
+    }
     
     register(name, email, password, role);
     toast({
       title: "Creating Account...",
       description: `Setting up your profile as ${role === 'admin' ? 'an Administrator' : 'a Customer'}.`,
     });
-    router.push(role === 'admin' ? '/admin' : '/');
   };
 
   return (
@@ -108,8 +123,8 @@ export default function RegisterPage() {
           </div>
           <Separator />
           <div className="bg-muted/50 p-4 rounded-lg text-xs text-muted-foreground">
-            <p className="font-bold mb-1">Demo Note:</p>
-            <p>Registration is simulated. Your details are stored locally in your browser for this demo session.</p>
+            <p className="font-bold mb-1">Important:</p>
+            <p>Ensure "Email/Password" authentication is enabled in your Firebase Console. Passwords must be at least 6 characters.</p>
           </div>
         </CardFooter>
       </Card>
