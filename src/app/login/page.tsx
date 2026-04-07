@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from 'react';
@@ -11,23 +10,23 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import { toast } from '@/hooks/use-toast';
-import { Package, ShieldCheck } from 'lucide-react';
+import { Package, ShieldCheck, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { user, login, isLoading } = useAuth();
   const router = useRouter();
 
-  // Redirect user once they are authenticated
   useEffect(() => {
     if (user && !isLoading) {
       router.push(user.role === 'admin' ? '/admin' : '/');
     }
   }, [user, isLoading, router]);
 
-  const handleLogin = (role: 'customer' | 'admin') => {
+  const handleLogin = async (role: 'customer' | 'admin') => {
     if (!email || !password) {
       toast({
         title: "Validation Error",
@@ -37,11 +36,22 @@ export default function LoginPage() {
       return;
     }
     
-    login(email, password);
-    toast({
-      title: "Logging in...",
-      description: `Attempting to sign in to your ${role === 'admin' ? 'Admin' : 'Customer'} account.`,
-    });
+    setIsSubmitting(true);
+    try {
+      await login(email, password);
+      toast({
+        title: "Welcome Back",
+        description: "You have successfully signed in.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Login Failed",
+        description: error.message || "Invalid email or password. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -68,9 +78,11 @@ export default function LoginPage() {
                 <Label htmlFor="email">Email</Label>
                 <Input 
                   id="email" 
+                  type="email"
                   placeholder="name@example.com" 
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  disabled={isSubmitting}
                 />
               </div>
               <div className="space-y-2">
@@ -80,19 +92,33 @@ export default function LoginPage() {
                   type="password" 
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  disabled={isSubmitting}
                 />
               </div>
             </div>
 
             <TabsContent value="customer" className="mt-6">
-              <Button className="w-full font-bold" onClick={() => handleLogin('customer')}>
-                Login as Customer
+              <Button 
+                className="w-full font-bold h-11" 
+                onClick={() => handleLogin('customer')}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Login as Customer"}
               </Button>
             </TabsContent>
             <TabsContent value="admin" className="mt-6">
-              <Button variant="secondary" className="w-full font-bold bg-accent text-white hover:bg-accent/90" onClick={() => handleLogin('admin')}>
-                <ShieldCheck className="mr-2 h-4 w-4" />
-                Login as Admin
+              <Button 
+                variant="secondary" 
+                className="w-full font-bold h-11 bg-accent text-white hover:bg-accent/90" 
+                onClick={() => handleLogin('admin')}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : (
+                  <>
+                    <ShieldCheck className="mr-2 h-4 w-4" />
+                    Login as Admin
+                  </>
+                )}
               </Button>
             </TabsContent>
           </Tabs>
@@ -103,8 +129,8 @@ export default function LoginPage() {
           </div>
           <Separator />
           <div className="bg-muted/50 p-4 rounded-lg text-xs text-muted-foreground">
-            <p className="font-bold mb-1">Demo Account Instructions:</p>
-            <p>If you don't have an account, please use the "Sign up" link above. Firebase requires valid email formats and passwords of at least 6 characters.</p>
+            <p className="font-bold mb-1">Important:</p>
+            <p>Ensure you have registered an account first. Incorrect credentials or an un-enabled Email/Password provider in Firebase Console will result in an error.</p>
           </div>
         </CardFooter>
       </Card>

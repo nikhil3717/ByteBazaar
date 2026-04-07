@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
@@ -17,8 +16,8 @@ interface AuthContextType {
   user: AppUser | null;
   isLoading: boolean;
   isAdmin: boolean;
-  login: (email: string, password: string) => void;
-  register: (name: string, email: string, password: string, role: Role) => void;
+  login: (email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string, role: Role) => Promise<void>;
   logout: () => void;
 }
 
@@ -41,15 +40,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const userData = userDoc.data() as AppUser;
           setAppUser(userData);
           
-          // Proactively ensure the admin sentinel document exists in the roles_admin collection
-          // whenever an administrator logs in. This ensures authorization consistency
-          // even if the sentinel was missing or failed to create during registration.
           if (userData.role === 'admin') {
             const adminRef = doc(db, 'roles_admin', firebaseUser.uid);
             setDocumentNonBlocking(adminRef, { uid: firebaseUser.uid }, { merge: true });
           }
         } else {
-          // Check for pending registration data in local storage
           let name = firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User';
           let role: Role = 'customer';
           
@@ -75,7 +70,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             createdAt: new Date().toISOString()
           };
 
-          // Create Firestore documents non-blocking
           setDocumentNonBlocking(userRef, newUser, { merge: true });
           
           if (role === 'admin') {
@@ -96,15 +90,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [firebaseUser, isUserLoading, db]);
 
-  const login = (email: string, password: string) => {
-    initiateEmailSignIn(auth, email, password);
+  const login = async (email: string, password: string) => {
+    await initiateEmailSignIn(auth, email, password);
   };
 
-  const register = (name: string, email: string, password: string, role: Role) => {
+  const register = async (name: string, email: string, password: string, role: Role) => {
     if (typeof window !== 'undefined') {
       localStorage.setItem('pending_reg', JSON.stringify({ name, role }));
     }
-    initiateEmailSignUp(auth, email, password);
+    await initiateEmailSignUp(auth, email, password);
   };
 
   const logout = () => {

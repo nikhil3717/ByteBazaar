@@ -1,39 +1,30 @@
-
 'use client';
 import {
   Auth,
   signInAnonymously,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  UserCredential,
 } from 'firebase/auth';
 
 /** 
- * Initiate anonymous sign-in (non-blocking). 
- * Errors are caught to prevent unhandled promise rejections.
+ * Initiate anonymous sign-in.
+ * Returns the promise so the caller can handle success or failure.
  */
-export function initiateAnonymousSignIn(authInstance: Auth): void {
-  signInAnonymously(authInstance).catch((error) => {
-    // Auth errors are logged to the console for debugging in the dev overlay.
-    console.error("Anonymous Sign-In Error:", error.code, error.message);
-  });
+export function initiateAnonymousSignIn(authInstance: Auth): Promise<UserCredential> {
+  return signInAnonymously(authInstance);
 }
 
 /** 
- * Initiate email/password sign-up (non-blocking). 
- * Errors are caught to prevent unhandled promise rejections.
+ * Initiate email/password sign-up.
  */
-export function initiateEmailSignUp(authInstance: Auth, email: string, password: string): void {
-  createUserWithEmailAndPassword(authInstance, email, password).catch((error) => {
-    console.error("Sign-Up Error:", error.code, error.message);
-  });
+export function initiateEmailSignUp(authInstance: Auth, email: string, password: string): Promise<UserCredential> {
+  return createUserWithEmailAndPassword(authInstance, email, password);
 }
 
 /** 
- * Initiate email/password sign-in (non-blocking). 
- * Errors are caught to prevent unhandled promise rejections.
+ * Initiate email/password sign-in.
  */
-export function initiateEmailSignIn(authInstance: Auth, email: string, password: string): void {
-  signInWithEmailAndPassword(authInstance, email, password).catch((error) => {
-    console.error("Sign-In Error:", error.code, error.message);
-  });
+export function initiateEmailSignIn(authInstance: Auth, email: string, password: string): Promise<UserCredential> {
+  return signInWithEmailAndPassword(authInstance, email, password);
 }

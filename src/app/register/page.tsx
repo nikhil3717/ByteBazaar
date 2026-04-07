@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from 'react';
@@ -11,24 +10,24 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
 import { toast } from '@/hooks/use-toast';
-import { UserPlus, ShieldCheck } from 'lucide-react';
+import { UserPlus, ShieldCheck, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 
 export default function RegisterPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { user, register, isLoading } = useAuth();
   const router = useRouter();
 
-  // Redirect user once they are authenticated
   useEffect(() => {
     if (user && !isLoading) {
       router.push(user.role === 'admin' ? '/admin' : '/');
     }
   }, [user, isLoading, router]);
 
-  const handleRegister = (role: 'customer' | 'admin') => {
+  const handleRegister = async (role: 'customer' | 'admin') => {
     if (!name || !email || !password) {
       toast({
         title: "Validation Error",
@@ -47,11 +46,22 @@ export default function RegisterPage() {
       return;
     }
     
-    register(name, email, password, role);
-    toast({
-      title: "Creating Account...",
-      description: `Setting up your profile as ${role === 'admin' ? 'an Administrator' : 'a Customer'}.`,
-    });
+    setIsSubmitting(true);
+    try {
+      await register(name, email, password, role);
+      toast({
+        title: "Account Created",
+        description: `Welcome to ByteBazaar! Your ${role} profile is ready.`,
+      });
+    } catch (error: any) {
+      toast({
+        title: "Registration Failed",
+        description: error.message || "Could not create account. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -81,6 +91,7 @@ export default function RegisterPage() {
                   placeholder="John Doe" 
                   value={name}
                   onChange={(e) => setName(e.target.value)}
+                  disabled={isSubmitting}
                 />
               </div>
               <div className="space-y-2">
@@ -91,6 +102,7 @@ export default function RegisterPage() {
                   placeholder="name@example.com" 
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  disabled={isSubmitting}
                 />
               </div>
               <div className="space-y-2">
@@ -100,19 +112,33 @@ export default function RegisterPage() {
                   type="password" 
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  disabled={isSubmitting}
                 />
               </div>
             </div>
 
             <TabsContent value="customer" className="mt-6">
-              <Button className="w-full font-bold" onClick={() => handleRegister('customer')}>
-                Sign Up as Customer
+              <Button 
+                className="w-full font-bold h-11" 
+                onClick={() => handleRegister('customer')}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Sign Up as Customer"}
               </Button>
             </TabsContent>
             <TabsContent value="admin" className="mt-6">
-              <Button variant="secondary" className="w-full font-bold bg-accent text-white hover:bg-accent/90" onClick={() => handleRegister('admin')}>
-                <ShieldCheck className="mr-2 h-4 w-4" />
-                Sign Up as Admin
+              <Button 
+                variant="secondary" 
+                className="w-full font-bold h-11 bg-accent text-white hover:bg-accent/90" 
+                onClick={() => handleRegister('admin')}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : (
+                  <>
+                    <ShieldCheck className="mr-2 h-4 w-4" />
+                    Sign Up as Admin
+                  </>
+                )}
               </Button>
             </TabsContent>
           </Tabs>
