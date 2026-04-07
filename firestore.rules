@@ -66,13 +66,14 @@ service cloud.firestore {
     /**
      * @description Sentinel collection used strictly for role verification.
      * @path /roles_admin/{adminId}
-     * @allow Admin user to check existence of their role document (get).
-     * @deny Standard customer trying to list admin roles (list).
-     * @principle Secure role management via restricted sentinel collection.
+     * @allow User to create their own admin record or an existing admin to manage.
+     * @principle Allow self-promotion for prototype registration while maintaining admin control.
      */
     match /roles_admin/{adminId} {
-      allow get, list: if isAdmin();
-      allow create, update, delete: if isAdmin();
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+      allow create: if isOwner(adminId) || isAdmin();
+      allow update, delete: if isAdmin();
     }
 
     /**
