@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, where, orderBy } from 'firebase/firestore';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -27,34 +27,32 @@ const StatusIcon = ({ status }: { status: OrderStatus }) => {
 };
 
 export default function MyOrdersPage() {
-  const { user, isLoading: isAuthLoading } = useAuth();
+  const { user, isLoading: isAuthLoading, isSynced } = useAuth();
   const router = useRouter();
   const db = useFirestore();
 
-  // Redirect if not logged in
   useEffect(() => {
-    if (!isAuthLoading && !user) {
+    if (!isAuthLoading && isSynced && !user) {
       router.push('/login');
     }
-  }, [user, isAuthLoading, router]);
+  }, [user, isAuthLoading, isSynced, router]);
 
-  // Query user's orders
   const ordersQuery = useMemoFirebase(() => {
-    if (!user) return null;
+    if (!user || !isSynced) return null;
     return query(
       collection(db, 'orders'),
       where('userId', '==', user.id),
       orderBy('createdAt', 'desc')
     );
-  }, [db, user]);
+  }, [db, user, isSynced]);
 
   const { data: orders, isLoading: isOrdersLoading } = useCollection<Order>(ordersQuery);
 
-  if (isAuthLoading || (isOrdersLoading && !orders)) {
+  if (isAuthLoading || !isSynced || (isOrdersLoading && !orders)) {
     return (
       <div className="container mx-auto px-4 py-24 flex flex-col items-center justify-center gap-4">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-        <p className="text-muted-foreground font-medium">Loading your orders...</p>
+        <p className="text-muted-foreground font-medium">Syncing your orders...</p>
       </div>
     );
   }
@@ -102,7 +100,7 @@ export default function MyOrdersPage() {
                       <StatusIcon status={order.status} />
                       {order.status}
                     </Badge>
-                    <p className="text-lg font-bold text-primary">₹{order.totalAmount.toLocaleString('en-IN')}</p>
+                    <p className="text-lg font-bold text-primary">₹{(order.totalAmount || 0).toLocaleString('en-IN')}</p>
                   </div>
                 </div>
               </CardHeader>
@@ -131,7 +129,7 @@ export default function MyOrdersPage() {
                     <div className="space-y-1">
                       <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Shipping To</p>
                       <p className="text-sm font-medium">{order.shippingAddress?.fullName}</p>
-                      <p className="text-xs text-muted-foreground">{order.shippingAddress?.city}, {order.shippingAddress?.pin}</p>
+                      <p className="text-xs text-muted-foreground">{order.shippingAddress?.city}, {order.shippingAddress?.pin || order.shippingAddress?.state}</p>
                     </div>
                     <Button variant="outline" size="sm" className="gap-2 group">
                       View Details
