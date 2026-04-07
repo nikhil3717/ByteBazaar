@@ -38,7 +38,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const userDoc = await getDoc(userRef);
 
         if (userDoc.exists()) {
-          setAppUser(userDoc.data() as AppUser);
+          const userData = userDoc.data() as AppUser;
+          setAppUser(userData);
+          
+          // Proactively ensure the admin sentinel document exists in the roles_admin collection
+          // whenever an administrator logs in. This ensures authorization consistency
+          // even if the sentinel was missing or failed to create during registration.
+          if (userData.role === 'admin') {
+            const adminRef = doc(db, 'roles_admin', firebaseUser.uid);
+            setDocumentNonBlocking(adminRef, { uid: firebaseUser.uid }, { merge: true });
+          }
         } else {
           // Check for pending registration data in local storage
           let name = firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User';

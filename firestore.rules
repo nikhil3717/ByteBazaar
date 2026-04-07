@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -52,9 +53,6 @@ service cloud.firestore {
     /**
      * @description Access rules for user profiles. Users manage their own data; Admins have full access.
      * @path /users/{userId}
-     * @allow Authenticated user (userId_123) to get their own profile (get).
-     * @deny User (userId_456) trying to read profile (userId_123) (get).
-     * @principle Ownership-based access and sentinel-based admin override.
      */
     match /users/{userId} {
       allow get, list: if isOwner(userId) || isAdmin();
@@ -66,8 +64,6 @@ service cloud.firestore {
     /**
      * @description Sentinel collection used strictly for role verification.
      * @path /roles_admin/{adminId}
-     * @allow User to create their own admin record or an existing admin to manage.
-     * @principle Allow self-promotion for prototype registration while maintaining admin control.
      */
     match /roles_admin/{adminId} {
       allow get: if isSignedIn();
@@ -79,9 +75,6 @@ service cloud.firestore {
     /**
      * @description Product categories. Read-only for customers; Admin-managed.
      * @path /categories/{categoryId}
-     * @allow Any signed-in user to browse categories (list).
-     * @deny Signed-in customer attempting to create a new category (create).
-     * @principle Publicly readable configuration data with admin-only mutations.
      */
     match /categories/{categoryId} {
       allow get, list: if isSignedIn();
@@ -91,9 +84,6 @@ service cloud.firestore {
     /**
      * @description Master product records. Restricted to administrators only.
      * @path /products/{productId}
-     * @allow Admin user to update stock levels (update).
-     * @deny Customer attempting to read master product details (get).
-     * @principle Homogeneous security posture for sensitive master data.
      */
     match /products/{productId} {
       allow get, list: if isAdmin();
@@ -103,9 +93,6 @@ service cloud.firestore {
     /**
      * @description Denormalized active products for customer browsing.
      * @path /public_products/{productId}
-     * @allow Customer to list available products (list).
-     * @deny Customer attempting to change product pricing (update).
-     * @principle Structural segregation for Queryable Access Patterns (QAPs).
      */
     match /public_products/{productId} {
       allow get, list: if isSignedIn();
@@ -115,9 +102,6 @@ service cloud.firestore {
     /**
      * @description Customer orders. Users access their own orders; Admins see everything.
      * @path /orders/{orderId}
-     * @allow Customer to place a new order with their own UID (create).
-     * @deny Customer attempting to view another user's order history (get).
-     * @principle Ownership validation and relational integrity check.
      */
     match /orders/{orderId} {
       allow get, list: if isAdmin() || (resource != null && resource.data.userId == request.auth.uid);
@@ -129,9 +113,6 @@ service cloud.firestore {
     /**
      * @description Items within an order. Relies on denormalized userId for performance.
      * @path /orders/{orderId}/orderItems/{orderItemId}
-     * @allow Customer to list items in their own order (list).
-     * @deny User attempting to add items to an order they don't own (create).
-     * @principle Authorization Independence via denormalized ownership context.
      */
     match /orders/{orderId}/orderItems/{orderItemId} {
       allow get, list: if isAdmin() || (resource != null && resource.data.userId == request.auth.uid);
