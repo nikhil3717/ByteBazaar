@@ -2,6 +2,7 @@
 "use client"
 
 import { useMemo } from 'react';
+import { useAuth } from '@/context/AuthContext';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,12 +20,15 @@ import { format } from 'date-fns';
 
 export default function AdminDashboard() {
   const db = useFirestore();
+  const { isAdmin, isLoading: isAuthLoading } = useAuth();
   
   const ordersQuery = useMemoFirebase(() => {
+    // Only run the broad orders query if the user is a confirmed admin
+    if (isAuthLoading || !isAdmin) return null;
     return query(collection(db, 'orders'), orderBy('createdAt', 'desc'), limit(100));
-  }, [db]);
+  }, [db, isAdmin, isAuthLoading]);
 
-  const { data: orders, isLoading } = useCollection(ordersQuery);
+  const { data: orders, isLoading: isOrdersLoading } = useCollection(ordersQuery);
 
   const stats = useMemo(() => {
     if (!orders) return [];
@@ -82,7 +86,7 @@ export default function AdminDashboard() {
     ];
   }, [orders]);
 
-  if (isLoading) {
+  if (isAuthLoading || isOrdersLoading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-32 w-full" />)}

@@ -29,9 +29,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   // Real-time notification for pending orders
+  // SECURITY: Only execute this query if the user is confirmed as an admin.
+  // This prevents permission errors for non-admin users during the initial load/redirect phase.
   const pendingOrdersQuery = useMemoFirebase(() => {
+    if (isLoading || !isAdmin) return null;
     return query(collection(db, 'orders'), where('status', '==', 'pending'));
-  }, [db]);
+  }, [db, isAdmin, isLoading]);
+  
   const { data: pendingOrders } = useCollection(pendingOrdersQuery);
 
   useEffect(() => {
