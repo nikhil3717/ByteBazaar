@@ -7,8 +7,7 @@ import {
   useFirestore, 
   useAuth as useFirebaseAuth,
   initiateEmailSignIn,
-  initiateEmailSignUp,
-  setDocumentNonBlocking
+  initiateEmailSignUp
 } from '@/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import type { User as AppUser, Role } from '@/lib/types';
@@ -37,61 +36,69 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async function syncUser() {
       if (firebaseUser) {
         setIsSynced(false);
-        const userRef = doc(db, 'users', firebaseUser.uid);
-        const userDoc = await getDoc(userRef);
+        setIsAppLoading(true);
+        
+        try {
+          const userRef = doc(db, 'users', firebaseUser.uid);
+          const userDoc = await getDoc(userRef);
 
-        let currentUser: AppUser;
+          let currentUser: AppUser;
 
-        if (userDoc.exists()) {
-          currentUser = userDoc.data() as AppUser;
-        } else {
-          // Fallback for new registration synchronization
-          let name = firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User';
-          let role: Role = 'customer';
-          
-          if (typeof window !== 'undefined') {
-            const pending = localStorage.getItem('pending_reg');
-            if (pending) {
-              try {
-                const data = JSON.parse(pending);
-                name = data.name;
-                role = data.role;
-                localStorage.removeItem('pending_reg');
-              } catch (e) {
-                console.error("Error parsing pending registration", e);
+          if (userDoc.exists()) {
+            currentUser = userDoc.data() as AppUser;
+          } else {
+            // Fallback for new registration synchronization
+            let name = firebaseUser.displayName || firebaseUser.email?.split('@')[0] || 'User';
+            let role: Role = 'customer';
+            
+            if (typeof window !== 'undefined') {
+              const pending = localStorage.getItem('pending_reg');
+              if (pending) {
+                try {
+                  const data = JSON.parse(pending);
+                  name = data.name;
+                  role = data.role;
+                  localStorage.removeItem('pending_reg');
+                } catch (e) {
+                  console.error("Error parsing pending registration", e);
+                }
               }
             }
+
+            currentUser = {
+              id: firebaseUser.uid,
+              name,
+              email: firebaseUser.email || '',
+              role,
+              createdAt: new Date().toISOString()
+            };
+
+            // Use blocking setDoc here for initial registration
+            await setDoc(userRef, currentUser, { merge: true });
           }
 
-          currentUser = {
-            id: firebaseUser.uid,
-            name,
-            email: firebaseUser.email || '',
-            role,
-            createdAt: new Date().toISOString()
-          };
-
-          // Use blocking setDoc here for initial registration to ensure structural integrity
-          await setDoc(userRef, currentUser, { merge: true });
-        }
-
-        // Administrative Sentinel Sync: CRITICAL for Security Rules
-        if (currentUser.role === 'admin') {
-          const adminRef = doc(db, 'roles_admin', firebaseUser.uid);
-          const adminDoc = await getDoc(adminRef);
-          if (!adminDoc.exists()) {
-            // Use blocking setDoc to guarantee the sentinel exists before UI rendering
-            await setDoc(adminRef, { uid: firebaseUser.uid, syncedAt: new Date().toISOString() });
+          // Administrative Sentinel Sync: CRITICAL for Security Rules
+          // We use a setDoc with merge: true to ensure the sentinel exists on every sync for admins
+          if (currentUser.role === 'admin') {
+            const adminRef = doc(db, 'roles_admin', firebaseUser.uid);
+            await setDoc(adminRef, { 
+              uid: firebaseUser.uid, 
+              syncedAt: new Date().toISOString() 
+            }, { merge: true });
           }
-        }
 
-        setAppUser(currentUser);
-        setIsSynced(true);
+          setAppUser(currentUser);
+          setIsSynced(true);
+        } catch (error) {
+          console.error("Error syncing user data:", error);
+        } finally {
+          setIsAppLoading(false);
+        }
       } else {
         setAppUser(null);
         setIsSynced(true);
+        setIsAppLoading(false);
       }
-      setIsAppLoading(false);
     }
 
     if (!isUserLoading) {
@@ -113,6 +120,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = () => {
     auth.signOut();
     setAppUser(null);
+    setIsSynced(false);
   };
 
   const isAdmin = appUser?.role === 'admin';

@@ -6,7 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { TrendingUp, TrendingDown, Users, Package, ShoppingCart, DollarSign, Clock } from 'lucide-react';
+import { TrendingUp, TrendingDown, Users, ShoppingCart, DollarSign, Clock } from 'lucide-react';
 import { 
   Bar, 
   BarChart, 
@@ -20,13 +20,13 @@ import { format } from 'date-fns';
 
 export default function AdminDashboard() {
   const db = useFirestore();
-  const { isAdmin, isLoading: isAuthLoading } = useAuth();
+  const { isAdmin, isLoading: isAuthLoading, isSynced } = useAuth();
   
+  // Guard query with isSynced to prevent early permission errors
   const ordersQuery = useMemoFirebase(() => {
-    // Only run the broad orders query if the user is a confirmed admin
-    if (isAuthLoading || !isAdmin) return null;
+    if (isAuthLoading || !isAdmin || !isSynced) return null;
     return query(collection(db, 'orders'), orderBy('createdAt', 'desc'), limit(100));
-  }, [db, isAdmin, isAuthLoading]);
+  }, [db, isAdmin, isAuthLoading, isSynced]);
 
   const { data: orders, isLoading: isOrdersLoading } = useCollection(ordersQuery);
 
@@ -73,8 +73,7 @@ export default function AdminDashboard() {
   }, [orders]);
 
   const chartData = useMemo(() => {
-    if (!orders) return [];
-    // Group last 7 days roughly for chart
+    // Group last 7 days roughly for chart (Mock data for visualization)
     return [
       { name: 'Mon', total: 4500 },
       { name: 'Tue', total: 5200 },
@@ -84,9 +83,9 @@ export default function AdminDashboard() {
       { name: 'Sat', total: 8200 },
       { name: 'Sun', total: 7500 },
     ];
-  }, [orders]);
+  }, []);
 
-  if (isAuthLoading || isOrdersLoading) {
+  if (isAuthLoading || !isSynced || (isOrdersLoading && !orders)) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {[1, 2, 3, 4].map(i => <Skeleton key={i} className="h-32 w-full" />)}
