@@ -169,6 +169,9 @@ export default function AdminOrdersPage() {
                         <div className="flex flex-col">
                           <span className="font-bold text-sm">{order.shippingAddress?.fullName || 'Guest'}</span>
                           <span className="text-xs text-muted-foreground truncate w-32">{order.shippingAddress?.city || 'Unknown'}</span>
+                          <span className="text-xs text-muted-foreground truncate w-32">{order.shippingAddress?.pin || 'Unknown'} , {order.shippingAddress?.state || 'Unknown'}</span>
+                          <span className="text-xs text-muted-foreground truncate w-32">{order.shippingAddress?.address || 'Unknown'}</span>
+
                         </div>
                       </TableCell>
                       <TableCell className="font-bold">

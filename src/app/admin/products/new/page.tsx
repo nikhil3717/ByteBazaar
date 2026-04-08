@@ -3,6 +3,9 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/context/AuthContext';
+import { useFirestore } from '@/firebase';
+import { collection, serverTimestamp, doc, setDoc } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -15,29 +18,69 @@ import {
   SelectValue 
 } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ChevronLeft, Save, Upload, X, Package } from 'lucide-react';
+import { ChevronLeft, Save, Upload, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { CATEGORIES } from '@/lib/mock-data';
 import { toast } from '@/hooks/use-toast';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function NewProductPage() {
   const router = useRouter();
+  const db = useFirestore();
+  const { user, isAdmin } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [images, setImages] = useState<string[]>([]);
+  const [imageUrl, setImageUrl] = useState('');
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setIsSubmitting(true);
+    if (!isAdmin || !user) {
+      toast({ title: "Unauthorized", description: "You must be an admin to perform this action.", variant: "destructive" });
+      return;
+    }
 
-    // Simulate save
-    setTimeout(() => {
-      setIsSubmitting(false);
+    setIsSubmitting(true);
+    const formData = new FormData(e.currentTarget);
+    
+    const productId = crypto.randomUUID();
+    const now = new Date().toISOString();
+
+    const productData = {
+      id: productId,
+      name: formData.get('name') as string,
+      description: formData.get('description') as string,
+      categoryId: (formData.get('category') as string).toLowerCase(),
+      price: Number(formData.get('price')),
+      weight: Number(formData.get('weight')),
+      weightUnit: formData.get('weightUnit') as string,
+      stockQuantity: Number(formData.get('stockQuantity')),
+      imageUrls: [imageUrl || 'https://placehold.co/600x600?text=Product+Image'],
+      isActive: formData.get('status') === 'active',
+      adminId: user.id,
+      createdAt: now,
+      updatedAt: now
+    };
+
+    try {
+      const productRef = doc(db, 'products', productId);
+      // Using blocking setDoc for the initial creation to ensure redirect happens after success
+      await setDoc(productRef, productData);
+      
       toast({
         title: "Product Created",
-        description: "Your new product has been successfully added to the catalog.",
+        description: `${productData.name} has been successfully added to the catalog.`,
       });
       router.push('/admin/products');
-    }, 1500);
+    } catch (error: any) {
+      const permissionError = new FirestorePermissionError({
+        path: `products/${productId}`,
+        operation: 'create',
+        requestResourceData: productData,
+      });
+      errorEmitter.emit('permission-error', permissionError);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -49,7 +92,7 @@ export default function NewProductPage() {
               <ChevronLeft className="h-5 w-5" />
             </Button>
           </Link>
-          <h1 className="text-2xl font-bold">Add New Product</h1>
+          <h1 className="text-2xl font-bold font-headline">Add New Product</h1>
         </div>
       </div>
 
@@ -57,16 +100,17 @@ export default function NewProductPage() {
         <div className="md:col-span-2 flex flex-col gap-6">
           <Card className="border-none shadow-sm">
             <CardHeader>
-              <CardTitle>Basic Information</CardTitle>
+              <CardTitle className="text-lg">Basic Information</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="name">Product Name</Label>
-                <Input id="name" placeholder="e.g. Wireless Noise Cancelling Headphones" required />
+                <Input name="name" id="name" placeholder="e.g. Wireless Noise Cancelling Headphones" required />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="description">Description</Label>
                 <Textarea 
+                  name="description"
                   id="description" 
                   placeholder="Describe your product in detail..." 
                   className="min-h-[150px]"
@@ -78,18 +122,34 @@ export default function NewProductPage() {
 
           <Card className="border-none shadow-sm">
             <CardHeader>
-              <CardTitle>Media</CardTitle>
+              <CardTitle className="text-lg">Media</CardTitle>
             </CardHeader>
-            <CardContent>
-              <div className="border-2 border-dashed rounded-xl p-12 text-center flex flex-col items-center gap-4 bg-muted/50">
-                <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                  <Upload className="h-6 w-6" />
-                </div>
-                <div>
-                  <p className="font-bold">Upload product images</p>
-                  <p className="text-sm text-muted-foreground">Drag and drop or click to browse</p>
-                </div>
-                <Button type="button" variant="outline" size="sm">Select Files</Button>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="imageUrl">Product Image URL</Label>
+                <Input 
+                  id="imageUrl" 
+                  placeholder="https://example.com/image.jpg" 
+                  value={imageUrl}
+                  onChange={(e) => setImageUrl(e.target.value)}
+                />
+              </div>
+              <div className="border-2 border-dashed rounded-xl p-8 text-center flex flex-col items-center gap-4 bg-muted/30">
+                {imageUrl ? (
+                  <div className="relative aspect-square w-48 rounded-lg overflow-hidden border">
+                    <img src={imageUrl} alt="Preview" className="object-cover w-full h-full" />
+                  </div>
+                ) : (
+                  <>
+                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                      <Upload className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-sm">Image Preview</p>
+                      <p className="text-xs text-muted-foreground">Enter a URL above to see a preview</p>
+                    </div>
+                  </>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -98,12 +158,12 @@ export default function NewProductPage() {
         <div className="flex flex-col gap-6">
           <Card className="border-none shadow-sm">
             <CardHeader>
-              <CardTitle>Status & Category</CardTitle>
+              <CardTitle className="text-lg">Status & Category</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="category">Category</Label>
-                <Select required>
+                <Select name="category" required defaultValue={CATEGORIES[0].toLowerCase()}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
@@ -116,7 +176,7 @@ export default function NewProductPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="status">Availability</Label>
-                <Select defaultValue="active">
+                <Select name="status" defaultValue="active">
                   <SelectTrigger>
                     <SelectValue placeholder="Select status" />
                   </SelectTrigger>
@@ -131,25 +191,25 @@ export default function NewProductPage() {
 
           <Card className="border-none shadow-sm">
             <CardHeader>
-              <CardTitle>Pricing & Inventory</CardTitle>
+              <CardTitle className="text-lg">Pricing & Inventory</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="price">Price (₹)</Label>
-                <Input id="price" type="number" placeholder="0.00" required />
+                <Input name="price" id="price" type="number" placeholder="0.00" required step="0.01" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="stock">Stock Quantity</Label>
-                <Input id="stock" type="number" placeholder="0" required />
+                <Label htmlFor="stockQuantity">Stock Quantity</Label>
+                <Input name="stockQuantity" id="stockQuantity" type="number" placeholder="0" required />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="weight">Weight</Label>
-                  <Input id="weight" type="number" step="0.01" placeholder="0.00" />
+                  <Input name="weight" id="weight" type="number" step="0.01" placeholder="0.00" />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="unit">Unit</Label>
-                  <Select defaultValue="grams">
+                  <Label htmlFor="weightUnit">Unit</Label>
+                  <Select name="weightUnit" defaultValue="grams">
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -164,7 +224,11 @@ export default function NewProductPage() {
           </Card>
 
           <Button type="submit" className="w-full h-12 font-bold gap-2" disabled={isSubmitting}>
-            <Save className="h-5 w-5" />
+            {isSubmitting ? (
+              <Loader2 className="h-5 w-5 animate-spin" />
+            ) : (
+              <Save className="h-5 w-5" />
+            )}
             {isSubmitting ? 'Saving...' : 'Create Product'}
           </Button>
         </div>
