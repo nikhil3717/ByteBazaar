@@ -3,7 +3,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { Plus, ShoppingCart } from 'lucide-react';
+import { ShoppingCart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +17,7 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const { addItem } = useCart();
-  const outOfStock = product.stock <= 0;
+  const outOfStock = product.stockQuantity <= 0;
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -28,12 +28,16 @@ export function ProductCard({ product }: ProductCardProps) {
     });
   };
 
+  const mainImage = product.imageUrls?.[0] && product.imageUrls[0].trim() !== "" 
+    ? product.imageUrls[0] 
+    : 'https://placehold.co/600x600?text=No+Image';
+
   return (
     <Link href={`/products/${product.id}`} className="group h-full">
       <Card className="h-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-lg border-none bg-card/50 backdrop-blur">
         <div className="relative aspect-square overflow-hidden bg-muted">
           <Image
-            src={product.images[0] || 'https://placehold.co/600x600?text=No+Image'}
+            src={mainImage}
             alt={product.name}
             fill
             className="object-cover transition-transform duration-500 group-hover:scale-105"
@@ -45,7 +49,7 @@ export function ProductCard({ product }: ProductCardProps) {
             </div>
           )}
           <Badge className="absolute top-2 right-2 bg-background/80 text-foreground backdrop-blur-md border-none font-medium">
-            {product.category}
+            {product.categoryId}
           </Badge>
         </div>
         <CardContent className="p-4 flex-1">
@@ -57,7 +61,7 @@ export function ProductCard({ product }: ProductCardProps) {
               {product.name}
             </h3>
             <p className="text-lg font-bold text-primary mt-1">
-              ₹{product.price.toLocaleString('en-IN')}
+              ₹{product.price?.toLocaleString('en-IN')}
             </p>
           </div>
         </CardContent>

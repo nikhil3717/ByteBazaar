@@ -13,13 +13,14 @@ export interface Product {
   id: string;
   name: string;
   description: string;
-  category: string;
+  categoryId: string;
   price: number;
   weight: number;
   weightUnit: 'grams' | 'kg';
-  stock: number;
-  images: string[];
+  stockQuantity: number;
+  imageUrls: string[];
   isActive: boolean;
+  adminId: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -52,7 +53,7 @@ export type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered' | '
 
 export interface Order {
   id: string;
-  userId: string; // The authenticated user's UID
+  userId: string;
   items: OrderItem[];
   totalAmount: number;
   shippingAddress: ShippingAddress;

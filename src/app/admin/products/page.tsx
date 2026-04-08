@@ -55,8 +55,8 @@ export default function AdminProductsPage() {
   const filteredProducts = useMemo(() => {
     if (!products) return [];
     return products.filter(p => 
-      p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.categoryId.toLowerCase().includes(searchTerm.toLowerCase())
+      p.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      p.categoryId?.toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [products, searchTerm]);
 
@@ -139,12 +139,13 @@ export default function AdminProductsPage() {
                 <TableRow key={product.id} className="hover:bg-muted/30 transition-colors">
                   <TableCell>
                     <div className="relative h-12 w-12 rounded-lg overflow-hidden border bg-muted">
-                      {product.imageUrls?.[0] ? (
+                      {product.imageUrls?.[0] && product.imageUrls[0].trim() !== "" ? (
                         <Image 
                           src={product.imageUrls[0]} 
                           alt="" 
                           fill 
                           className="object-cover" 
+                          sizes="48px"
                         />
                       ) : (
                         <div className="h-full w-full flex items-center justify-center">
@@ -164,10 +165,10 @@ export default function AdminProductsPage() {
                   <TableCell>
                     <Badge variant="outline" className="capitalize">{product.categoryId}</Badge>
                   </TableCell>
-                  <TableCell className="font-bold text-primary">₹{product.price.toLocaleString('en-IN')}</TableCell>
+                  <TableCell className="font-bold text-primary">₹{product.price?.toLocaleString('en-IN')}</TableCell>
                   <TableCell>
                     <span className={`text-sm font-medium ${product.stockQuantity < 10 ? 'text-destructive font-bold' : 'text-muted-foreground'}`}>
-                      {product.stockQuantity} units
+                      {product.stockQuantity || 0} units
                     </span>
                   </TableCell>
                   <TableCell>
