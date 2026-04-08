@@ -3,7 +3,7 @@
 
 import { useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy } from 'firebase/firestore';
+import { collection, query, orderBy, where } from 'firebase/firestore';
 import { ProductCard } from '@/components/product/ProductCard';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -14,9 +14,13 @@ import type { Product } from '@/lib/types';
 export default function Home() {
   const db = useFirestore();
 
-  // Fetch only active products from the public collection
+  // Fetch products directly from master products collection, filtered by isActive
   const productsQuery = useMemoFirebase(() => {
-    return query(collection(db, 'public_products'), orderBy('createdAt', 'desc'));
+    return query(
+      collection(db, 'products'), 
+      where('isActive', '==', true),
+      orderBy('createdAt', 'desc')
+    );
   }, [db]);
 
   const { data: products, isLoading } = useCollection<Product>(productsQuery);

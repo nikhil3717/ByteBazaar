@@ -10,8 +10,7 @@ service cloud.firestore {
      * 1. DBAC (Database-Based Access Control): An administrative sentinel collection (`/roles_admin`) 
      *    is used to verify admin privileges atomically.
      * 2. Structural Segregation: Product data is split between a master `/products` collection 
-     *    (Admin-only) and a read-only `/public_products` collection for customers.
-     * 3. Authorization Independence: userId fields are denormalized into sub-documents.
+     *    (Admin-only for mutations) and read-access for customers.
      */
 
     // --- Helper Functions ---
@@ -62,7 +61,8 @@ service cloud.firestore {
     }
 
     match /products/{productId} {
-      allow get, list: if isAdmin();
+      // Allow customers to see active products
+      allow get, list: if isSignedIn();
       allow create, update, delete: if isAdmin();
     }
 
@@ -72,8 +72,6 @@ service cloud.firestore {
     }
 
     match /orders/{orderId} {
-      // Users can list their own orders if they filter by userId.
-      // Rules allow 'list' if the query implies that only the user's documents will be returned.
       allow get, list: if isAdmin() || (isSignedIn() && (resource == null || resource.data.userId == request.auth.uid));
       allow create: if isAdmin() || isNewOwner('userId');
       allow update: if isAdmin() || (isExistingOwner('userId') && request.resource.data.userId == resource.data.userId);
