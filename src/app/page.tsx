@@ -1,12 +1,26 @@
 
-import { MOCK_PRODUCTS, CATEGORIES } from '@/lib/mock-data';
+"use client"
+
+import { useMemo } from 'react';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy } from 'firebase/firestore';
 import { ProductCard } from '@/components/product/ProductCard';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Package, ArrowRight, Zap, ShieldCheck, Truck } from 'lucide-react';
-import Link from 'next/link';
+import { ArrowRight, Zap, ShieldCheck, Truck, Loader2, Package } from 'lucide-react';
+import { CATEGORIES } from '@/lib/mock-data';
+import type { Product } from '@/lib/types';
 
 export default function Home() {
+  const db = useFirestore();
+
+  // Fetch only active products from the public collection
+  const productsQuery = useMemoFirebase(() => {
+    return query(collection(db, 'public_products'), orderBy('createdAt', 'desc'));
+  }, [db]);
+
+  const { data: products, isLoading } = useCollection<Product>(productsQuery);
+
   return (
     <div className="flex flex-col gap-8 pb-16">
       {/* Hero Section */}
@@ -68,9 +82,9 @@ export default function Home() {
 
       {/* Category Filter */}
       <section className="container mx-auto px-4 mt-8">
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-col sm:flex-row items-center justify-between mb-8 gap-4">
           <h2 className="text-3xl font-headline font-bold">Featured Products</h2>
-          <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+          <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide w-full sm:w-auto">
             <Button variant="default" size="sm" className="rounded-full">All</Button>
             {CATEGORIES.map(cat => (
               <Button key={cat} variant="ghost" size="sm" className="rounded-full whitespace-nowrap">
@@ -81,11 +95,28 @@ export default function Home() {
         </div>
 
         {/* Product Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {MOCK_PRODUCTS.filter(p => p.isActive).map(product => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        {isLoading ? (
+          <div className="py-24 text-center">
+            <div className="flex flex-col items-center gap-4">
+              <Loader2 className="h-10 w-10 animate-spin text-primary" />
+              <p className="font-medium text-muted-foreground">Loading latest drops...</p>
+            </div>
+          </div>
+        ) : !products || products.length === 0 ? (
+          <div className="py-24 text-center flex flex-col items-center gap-4 border-2 border-dashed rounded-2xl">
+            <Package className="h-12 w-12 text-muted-foreground/30" />
+            <div className="space-y-1">
+              <p className="text-lg font-bold">No Products Available</p>
+              <p className="text-sm text-muted-foreground">We're restocking our shelves. Check back soon!</p>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {products.map(product => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        )}
 
         <div className="mt-12 flex justify-center">
           <Button variant="outline" size="lg" className="group gap-2">
