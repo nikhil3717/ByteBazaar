@@ -26,6 +26,7 @@ export default function CheckoutPage() {
   const [isProcessing, setIsProcessing] = useState(false);
 
   const cartDetails = items.map(item => {
+    // In a real app, we'd fetch these from Firestore, but using MOCK_PRODUCTS for metadata
     const product = MOCK_PRODUCTS.find(p => p.id === item.productId);
     return product ? { ...product, quantity: item.quantity } : null;
   }).filter(Boolean);
@@ -42,8 +43,10 @@ export default function CheckoutPage() {
     setIsProcessing(true);
     
     const formData = new FormData(e.currentTarget as HTMLFormElement);
+    
+    // IMPORTANT: Saving with 'userId' (UID) as requested
     const orderData = {
-      userId: user.id, // MUST be userId for security rules
+      userId: user.id, 
       totalAmount: total,
       status: 'pending',
       createdAt: new Date().toISOString(),
@@ -62,7 +65,7 @@ export default function CheckoutPage() {
         quantity: item?.quantity || 0,
         weight: item?.weight || 0,
         weightUnit: item?.weightUnit || 'grams',
-        imageUrl: item?.images[0] || ''
+        imageUrl: item?.imageUrls?.[0] || ''
       }))
     };
 

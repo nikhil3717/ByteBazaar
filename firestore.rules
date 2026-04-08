@@ -10,6 +10,7 @@ service cloud.firestore {
      * 1. DBAC (Database-Based Access Control): An administrative sentinel collection (`/roles_admin`) 
      *    is used to verify admin privileges atomically.
      * 2. Public Catalog: Product data is publicly readable to allow storefront browsing by guest users.
+     * 3. Ownership: Users can only access their own orders via the 'userId' field.
      */
 
     // --- Helper Functions ---
@@ -30,14 +31,6 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isExistingOwner(ownerIdField) {
-      return isSignedIn() && resource != null && resource.data[ownerIdField] == request.auth.uid;
-    }
-
-    function isNewOwner(ownerIdField) {
-      return isSignedIn() && request.resource.data[ownerIdField] == request.auth.uid;
-    }
-
     // --- Collection Rules ---
 
     match /users/{userId} {
@@ -55,31 +48,33 @@ service cloud.firestore {
     }
 
     match /categories/{categoryId} {
-      allow get, list: if true; // Publicly viewable
+      allow read: if true; // Publicly viewable
       allow create, update, delete: if isAdmin();
     }
 
     match /products/{productId} {
       // Products MUST be viewable by everyone (including guests) for the storefront
-      allow get, list: if true;
+      allow read: if true;
       allow create, update, delete: if isAdmin();
     }
 
     match /public_products/{productId} {
-      allow get, list: if true;
+      allow read: if true;
       allow create, update, delete: if isAdmin();
     }
 
     match /orders/{orderId} {
-      allow get, list: if isAdmin() || (isSignedIn() && (resource == null || resource.data.userId == request.auth.uid));
+      // Customers can only list their own orders by filtering by userId
+      allow list: if isAdmin() || (isSignedIn() && request.query.limit <= 100 && request.query.offsets == null && request.query.where.userId == request.auth.uid);
+      allow get: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isAdmin() || (isSignedIn() && request.resource.data.userId == request.auth.uid);
-      allow update: if isAdmin() || (isExistingOwner('userId') && request.resource.data.userId == resource.data.userId);
+      allow update: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid && request.resource.data.userId == resource.data.userId);
       allow delete: if isAdmin();
 
       match /orderItems/{orderItemId} {
-        allow get, list: if isAdmin() || (isSignedIn() && (resource == null || resource.data.userId == request.auth.uid));
+        allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
         allow create: if isAdmin() || (isSignedIn() && request.resource.data.userId == request.auth.uid);
-        allow update: if isAdmin() || (isExistingOwner('userId') && request.resource.data.userId == resource.data.userId);
+        allow update: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid && request.resource.data.userId == resource.data.userId);
         allow delete: if isAdmin();
       }
     }

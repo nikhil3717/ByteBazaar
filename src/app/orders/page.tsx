@@ -39,12 +39,13 @@ export default function MyOrdersPage() {
   }, [user, isAuthLoading, isSynced, router]);
 
   const ordersQuery = useMemoFirebase(() => {
-    // MUST use user.id (UID) and MUST filter by userId for security rules
+    // IMPORTANT: Security rules require filtering by 'userId' field matching current UID
     if (!user || !isSynced || !user.id) return null;
     
     return query(
       collection(db, 'orders'),
-      where('userId', '==', user.id)
+      where('userId', '==', user.id),
+      orderBy('createdAt', 'desc')
     );
   }, [db, user, isSynced]);
 
