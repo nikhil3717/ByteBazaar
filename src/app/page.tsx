@@ -14,8 +14,10 @@ import type { Product } from '@/lib/types';
 export default function Home() {
   const db = useFirestore();
 
-  // Fetch products directly from master products collection, filtered by isActive
+  // Fetch products from the master products collection
+  // Query filtered by isActive to show only customer-ready items
   const productsQuery = useMemoFirebase(() => {
+    if (!db) return null;
     return query(
       collection(db, 'products'), 
       where('isActive', '==', true),
@@ -84,7 +86,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Category Filter */}
+      {/* Featured Products */}
       <section className="container mx-auto px-4 mt-8">
         <div className="flex flex-col sm:flex-row items-center justify-between mb-8 gap-4">
           <h2 className="text-3xl font-headline font-bold">Featured Products</h2>
@@ -103,15 +105,15 @@ export default function Home() {
           <div className="py-24 text-center">
             <div className="flex flex-col items-center gap-4">
               <Loader2 className="h-10 w-10 animate-spin text-primary" />
-              <p className="font-medium text-muted-foreground">Loading latest drops...</p>
+              <p className="font-medium text-muted-foreground">Syncing catalog...</p>
             </div>
           </div>
         ) : !products || products.length === 0 ? (
           <div className="py-24 text-center flex flex-col items-center gap-4 border-2 border-dashed rounded-2xl">
             <Package className="h-12 w-12 text-muted-foreground/30" />
             <div className="space-y-1">
-              <p className="text-lg font-bold">No Products Available</p>
-              <p className="text-sm text-muted-foreground">We're restocking our shelves. Check back soon!</p>
+              <p className="text-lg font-bold">No Products Found</p>
+              <p className="text-sm text-muted-foreground">We are preparing our latest collection. Stay tuned!</p>
             </div>
           </div>
         ) : (

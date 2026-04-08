@@ -56,18 +56,18 @@ service cloud.firestore {
     }
 
     match /categories/{categoryId} {
-      allow get, list: if isSignedIn();
+      allow get, list: if true; // Publicly viewable
       allow create, update, delete: if isAdmin();
     }
 
     match /products/{productId} {
-      // Allow customers to see active products
-      allow get, list: if isSignedIn();
+      // Products should be viewable by everyone (including guests) to allow storefront browsing
+      allow get, list: if true;
       allow create, update, delete: if isAdmin();
     }
 
     match /public_products/{productId} {
-      allow get, list: if isSignedIn();
+      allow get, list: if true;
       allow create, update, delete: if isAdmin();
     }
 
