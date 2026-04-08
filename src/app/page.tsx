@@ -14,8 +14,8 @@ import type { Product } from '@/lib/types';
 export default function Home() {
   const db = useFirestore();
 
-  // Fetch products from the master products collection
-  // Query filtered by isActive to show only customer-ready items
+  // Fetch all active products from the master collection. 
+  // Security rules allow public read for this collection.
   const productsQuery = useMemoFirebase(() => {
     if (!db) return null;
     return query(
@@ -34,12 +34,12 @@ export default function Home() {
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white via-transparent to-transparent" />
         <div className="container mx-auto px-4 relative z-10 grid md:grid-cols-2 items-center gap-8">
           <div className="flex flex-col gap-6 animate-slide-up">
-            <Badge className="w-fit bg-accent text-accent-foreground font-bold px-4 py-1">Summer Sale Now Live</Badge>
+            <Badge className="w-fit bg-accent text-accent-foreground font-bold px-4 py-1 border-none">ByteBazaar Exclusive</Badge>
             <h1 className="text-5xl md:text-7xl font-headline font-extrabold text-white leading-tight">
               Elevate Your <br/><span className="text-accent">Digital Life.</span>
             </h1>
             <p className="text-xl text-white/80 max-w-lg">
-              Discover ByteBazaar's curated collection of premium gadgets, high-end fashion, and essential home decor. 
+              Discover ByteBazaar's curated collection of premium gadgets, high-end fashion, and essential electronics. 
             </p>
             <div className="flex flex-wrap gap-4">
               <Button size="lg" className="bg-white text-primary hover:bg-white/90 font-bold px-8">
@@ -89,9 +89,9 @@ export default function Home() {
       {/* Featured Products */}
       <section className="container mx-auto px-4 mt-8">
         <div className="flex flex-col sm:flex-row items-center justify-between mb-8 gap-4">
-          <h2 className="text-3xl font-headline font-bold">Featured Products</h2>
+          <h2 className="text-3xl font-headline font-bold">Featured Catalog</h2>
           <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide w-full sm:w-auto">
-            <Button variant="default" size="sm" className="rounded-full">All</Button>
+            <Button variant="default" size="sm" className="rounded-full">All Items</Button>
             {CATEGORIES.map(cat => (
               <Button key={cat} variant="ghost" size="sm" className="rounded-full whitespace-nowrap">
                 {cat}
@@ -105,15 +105,15 @@ export default function Home() {
           <div className="py-24 text-center">
             <div className="flex flex-col items-center gap-4">
               <Loader2 className="h-10 w-10 animate-spin text-primary" />
-              <p className="font-medium text-muted-foreground">Syncing catalog...</p>
+              <p className="font-medium text-muted-foreground">Connecting to ByteBazaar...</p>
             </div>
           </div>
         ) : !products || products.length === 0 ? (
-          <div className="py-24 text-center flex flex-col items-center gap-4 border-2 border-dashed rounded-2xl">
+          <div className="py-24 text-center flex flex-col items-center gap-4 border-2 border-dashed rounded-2xl bg-card/30">
             <Package className="h-12 w-12 text-muted-foreground/30" />
             <div className="space-y-1">
-              <p className="text-lg font-bold">No Products Found</p>
-              <p className="text-sm text-muted-foreground">We are preparing our latest collection. Stay tuned!</p>
+              <p className="text-lg font-bold">No Products Available</p>
+              <p className="text-sm text-muted-foreground">We are restocking our latest collection. Check back soon!</p>
             </div>
           </div>
         ) : (
@@ -125,8 +125,8 @@ export default function Home() {
         )}
 
         <div className="mt-12 flex justify-center">
-          <Button variant="outline" size="lg" className="group gap-2">
-            View All Products
+          <Button variant="outline" size="lg" className="group gap-2 rounded-full px-8">
+            Explore Full Collection
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
           </Button>
         </div>
@@ -141,9 +141,9 @@ export default function Home() {
             <input 
               type="email" 
               placeholder="Enter your email address" 
-              className="flex-1 px-6 py-3 rounded-full bg-muted border-none focus:ring-2 focus:ring-primary outline-none"
+              className="flex-1 px-6 py-3 rounded-full bg-muted border-none focus:ring-2 focus:ring-primary outline-none text-sm"
             />
-            <Button size="lg" className="rounded-full px-8 py-6 font-bold">Subscribe</Button>
+            <Button size="lg" className="rounded-full px-8 py-6 font-bold">Subscribe Now</Button>
           </div>
         </div>
       </section>

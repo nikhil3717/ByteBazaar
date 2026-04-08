@@ -9,8 +9,7 @@ service cloud.firestore {
      * 
      * 1. DBAC (Database-Based Access Control): An administrative sentinel collection (`/roles_admin`) 
      *    is used to verify admin privileges atomically.
-     * 2. Structural Segregation: Product data is split between a master `/products` collection 
-     *    (Admin-only for mutations) and read-access for customers.
+     * 2. Public Catalog: Product data is publicly readable to allow storefront browsing by guest users.
      */
 
     // --- Helper Functions ---
@@ -61,7 +60,7 @@ service cloud.firestore {
     }
 
     match /products/{productId} {
-      // Products should be viewable by everyone (including guests) to allow storefront browsing
+      // Products MUST be viewable by everyone (including guests) for the storefront
       allow get, list: if true;
       allow create, update, delete: if isAdmin();
     }
@@ -73,13 +72,13 @@ service cloud.firestore {
 
     match /orders/{orderId} {
       allow get, list: if isAdmin() || (isSignedIn() && (resource == null || resource.data.userId == request.auth.uid));
-      allow create: if isAdmin() || isNewOwner('userId');
+      allow create: if isAdmin() || (isSignedIn() && request.resource.data.userId == request.auth.uid);
       allow update: if isAdmin() || (isExistingOwner('userId') && request.resource.data.userId == resource.data.userId);
       allow delete: if isAdmin();
 
       match /orderItems/{orderItemId} {
         allow get, list: if isAdmin() || (isSignedIn() && (resource == null || resource.data.userId == request.auth.uid));
-        allow create: if isAdmin() || isNewOwner('userId');
+        allow create: if isAdmin() || (isSignedIn() && request.resource.data.userId == request.auth.uid);
         allow update: if isAdmin() || (isExistingOwner('userId') && request.resource.data.userId == resource.data.userId);
         allow delete: if isAdmin();
       }

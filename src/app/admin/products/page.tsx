@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo } from 'react';
@@ -45,11 +46,11 @@ export default function AdminProductsPage() {
   const { isAdmin, isSynced, isLoading: isAuthLoading } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Real-time query guarded by admin verification to prevent permission errors
+  // Real-time query strictly guarded to prevent permission errors during auth handshake
   const productsQuery = useMemoFirebase(() => {
-    if (!isAdmin || !isSynced) return null;
+    if (isAuthLoading || !isSynced || !isAdmin) return null;
     return query(collection(db, 'products'), orderBy('createdAt', 'desc'));
-  }, [db, isAdmin, isSynced]);
+  }, [db, isAdmin, isSynced, isAuthLoading]);
 
   const { data: products, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 
@@ -91,7 +92,7 @@ export default function AdminProductsPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="text-3xl font-bold tracking-tight">Product Catalog</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-foreground">Product Catalog</h1>
           <p className="text-sm text-muted-foreground">Manage your store's items and inventory in real-time.</p>
         </div>
         <Link href="/admin/products/new">
