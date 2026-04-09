@@ -1,7 +1,6 @@
-
 "use client"
 
-import { useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query, orderBy, where } from 'firebase/firestore';
 import { ProductCard } from '@/components/product/ProductCard';
@@ -13,8 +12,9 @@ import type { Product } from '@/lib/types';
 
 export default function Home() {
   const db = useFirestore();
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
-  // Fetch all active products. Security rules now allow public read for this collection.
+  // Fetch all active products from live Firestore
   const productsQuery = useMemoFirebase(() => {
     if (!db) return null;
     return query(
@@ -24,7 +24,13 @@ export default function Home() {
     );
   }, [db]);
 
-  const { data: products, isLoading } = useCollection<Product>(productsQuery);
+  const { data: allProducts, isLoading } = useCollection<Product>(productsQuery);
+
+  const filteredProducts = useMemo(() => {
+    if (!allProducts) return [];
+    if (!selectedCategory) return allProducts;
+    return allProducts.filter(p => p.categoryId.toLowerCase() === selectedCategory.toLowerCase());
+  }, [allProducts, selectedCategory]);
 
   return (
     <div className="flex flex-col gap-8 pb-16">
@@ -90,9 +96,22 @@ export default function Home() {
         <div className="flex flex-col sm:flex-row items-center justify-between mb-8 gap-4">
           <h2 className="text-3xl font-headline font-bold">Featured Catalog</h2>
           <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide w-full sm:w-auto">
-            <Button variant="default" size="sm" className="rounded-full">All Items</Button>
+            <Button 
+              variant={selectedCategory === null ? "default" : "ghost"} 
+              size="sm" 
+              className="rounded-full"
+              onClick={() => setSelectedCategory(null)}
+            >
+              All Items
+            </Button>
             {CATEGORIES.map(cat => (
-              <Button key={cat} variant="ghost" size="sm" className="rounded-full whitespace-nowrap">
+              <Button 
+                key={cat} 
+                variant={selectedCategory === cat.toLowerCase() ? "default" : "ghost"} 
+                size="sm" 
+                className="rounded-full whitespace-nowrap"
+                onClick={() => setSelectedCategory(cat.toLowerCase())}
+              >
                 {cat}
               </Button>
             ))}
@@ -107,17 +126,21 @@ export default function Home() {
               <p className="font-medium text-muted-foreground">Connecting to ByteBazaar...</p>
             </div>
           </div>
-        ) : !products || products.length === 0 ? (
+        ) : filteredProducts.length === 0 ? (
           <div className="py-24 text-center flex flex-col items-center gap-4 border-2 border-dashed rounded-2xl bg-card/30">
             <Package className="h-12 w-12 text-muted-foreground/30" />
             <div className="space-y-1">
               <p className="text-lg font-bold">No Products Available</p>
-              <p className="text-sm text-muted-foreground">We are restocking our latest collection. Check back soon!</p>
+              <p className="text-sm text-muted-foreground">
+                {selectedCategory 
+                  ? `No products found in the "${selectedCategory}" category.` 
+                  : "We are restocking our latest collection. Check back soon!"}
+              </p>
             </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {products.map(product => (
+            {filteredProducts.map(product => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
