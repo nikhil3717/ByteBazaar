@@ -5,9 +5,10 @@ service cloud.firestore {
 
     /**
      * CORE SECURITY PHILOSOPHY:
-     * 1. Public Storefront: Products and Categories are readable by anyone.
-     * 2. Administrative Control: Writing to products/categories requires 'admin' role.
+     * 1. Public Storefront: Products and Categories are readable by anyone (guests & customers).
+     * 2. Administrative Control: Writing to products/categories/admin-roles requires 'admin' role.
      * 3. Order Ownership: Customers can only access orders where 'userId' matches their UID.
+     * 4. User Profiles: Users can manage their own profiles.
      */
 
     // --- Helper Functions ---
@@ -30,26 +31,9 @@ service cloud.firestore {
 
     // --- Collection Rules ---
 
-    match /users/{userId} {
-      allow get: if isOwner(userId) || isAdmin();
-      allow list: if isAdmin();
-      allow create: if isOwner(userId) || isAdmin();
-      allow update: if isOwner(userId) || isAdmin();
-      allow delete: if isAdmin();
-    }
-
-    match /roles_admin/{adminId} {
-      allow read: if isSignedIn();
-      allow write: if isAdmin();
-    }
-
-    match /categories/{categoryId} {
-      allow read: if true; // Publicly viewable for storefront
-      allow write: if isAdmin();
-    }
-
+    // Products and Categories are publicly readable for the storefront
     match /products/{productId} {
-      allow read: if true; // Publicly viewable for storefront
+      allow read: if true;
       allow write: if isAdmin();
     }
 
@@ -58,22 +42,43 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // User profiles
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isSignedIn(); // Allow profile creation on registration
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Administrative sentinel collection
+    match /roles_admin/{adminId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // Orders and Order Items
     match /orders/{orderId} {
       /**
-       * CUSTOMER ACCESS:
-       * Customers can list their own orders ONLY if they filter by their own UID.
        * Ownership is determined by the 'userId' field in the document.
+       * Customers must filter queries by their UID to satisfy the 'list' rule.
        */
       allow list: if isAdmin() || (isSignedIn() && request.query.where.userId == request.auth.uid);
       allow get: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      allow create: if isAdmin() || (isSignedIn() && request.resource.data.userId == request.auth.uid);
-      allow update: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid && request.resource.data.userId == resource.data.userId);
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow delete: if isAdmin();
 
       match /orderItems/{orderItemId} {
+        // Inherit ownership logic from parent context if needed, but here we check data directly
         allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
-        allow create: if isAdmin() || (isSignedIn() && request.resource.data.userId == request.auth.uid);
-        allow update: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid && request.resource.data.userId == resource.data.userId);
+        allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+        allow update: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
         allow delete: if isAdmin();
       }
     }
