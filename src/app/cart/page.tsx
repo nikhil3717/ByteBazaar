@@ -1,33 +1,43 @@
 
 "use client"
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
-import { MOCK_PRODUCTS } from '@/lib/mock-data';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Trash2, Minus, Plus, ShoppingBag, ArrowRight, Package } from 'lucide-react';
+import { Trash2, Minus, Plus, ShoppingBag, ArrowRight, Package, Loader2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { AuthPromptDialog } from '@/components/auth/AuthPromptDialog';
+import type { Product } from '@/lib/types';
 
 export default function CartPage() {
   const router = useRouter();
   const { user } = useAuth();
   const { items, removeItem, updateQuantity } = useCart();
   const [isAuthDialogOpen, setIsAuthDialogOpen] = useState(false);
+  const db = useFirestore();
 
-  const cartDetails = items.map(item => {
-    const product = MOCK_PRODUCTS.find(p => p.id === item.productId);
-    return product ? { ...product, quantity: item.quantity } : null;
-  }).filter(Boolean);
+  // Fetch real products to match with cart items
+  const productsQuery = useMemoFirebase(() => query(collection(db, 'products')), [db]);
+  const { data: allProducts, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 
-  const subtotal = cartDetails.reduce((acc, item) => acc + (item?.price || 0) * (item?.quantity || 0), 0);
+  const cartDetails = useMemo(() => {
+    if (!allProducts || items.length === 0) return [];
+    return items.map(item => {
+      const product = allProducts.find(p => p.id === item.productId);
+      return product ? { ...product, quantity: item.quantity } : null;
+    }).filter((item): item is (Product & { quantity: number }) => item !== null);
+  }, [allProducts, items]);
+
+  const subtotal = cartDetails.reduce((acc, item) => acc + (item.price || 0) * (item.quantity || 0), 0);
   const tax = subtotal * 0.18; // 18% GST
-  const shipping = subtotal > 1000 ? 0 : 99;
+  const shipping = subtotal > 1000 || subtotal === 0 ? 0 : 99;
   const total = subtotal + tax + shipping;
 
   const handleProceedToCheckout = () => {
@@ -37,6 +47,15 @@ export default function CartPage() {
       router.push('/checkout');
     }
   };
+
+  if (isProductsLoading) {
+    return (
+      <div className="container mx-auto px-4 py-24 flex flex-col items-center justify-center gap-4">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="text-muted-foreground font-medium">Syncing your cart details...</p>
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (
@@ -66,17 +85,23 @@ export default function CartPage() {
       <div className="grid lg:grid-cols-3 gap-8">
         {/* Cart Items */}
         <div className="lg:col-span-2 flex flex-col gap-4">
-          {cartDetails.map((product) => product && (
+          {cartDetails.map((product) => (
             <Card key={product.id} className="overflow-hidden border-none shadow-sm bg-card/50">
               <CardContent className="p-4 flex gap-4">
                 <div className="relative h-24 w-24 rounded-lg overflow-hidden border bg-muted flex-shrink-0">
-                  <Image src={product.images[0]} alt={product.name} fill className="object-cover" />
+                  {product.imageUrls?.[0] ? (
+                    <Image src={product.imageUrls[0]} alt={product.name} fill className="object-cover" />
+                  ) : (
+                    <div className="h-full w-full flex items-center justify-center">
+                      <Package className="h-8 w-8 text-muted-foreground/30" />
+                    </div>
+                  )}
                 </div>
                 <div className="flex-1 flex flex-col justify-between">
                   <div className="flex justify-between gap-2">
                     <div>
                       <h3 className="font-bold text-lg line-clamp-1">{product.name}</h3>
-                      <p className="text-sm text-muted-foreground">{product.category}</p>
+                      <p className="text-sm text-muted-foreground capitalize">{product.categoryId}</p>
                     </div>
                     <Button 
                       variant="ghost" 

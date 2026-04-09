@@ -1,22 +1,22 @@
 
 "use client"
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
-import { useFirestore } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query } from 'firebase/firestore';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-import { MOCK_PRODUCTS } from '@/lib/mock-data';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { Package, Truck, CreditCard, ChevronLeft } from 'lucide-react';
+import { Package, Truck, CreditCard, ChevronLeft, Loader2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import Link from 'next/link';
+import type { Product } from '@/lib/types';
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -25,26 +25,31 @@ export default function CheckoutPage() {
   const { user } = useAuth();
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const cartDetails = items.map(item => {
-    // In a real app, we'd fetch these from Firestore, but using MOCK_PRODUCTS for metadata
-    const product = MOCK_PRODUCTS.find(p => p.id === item.productId);
-    return product ? { ...product, quantity: item.quantity } : null;
-  }).filter(Boolean);
+  // Fetch real products for checkout details
+  const productsQuery = useMemoFirebase(() => query(collection(db, 'products')), [db]);
+  const { data: allProducts, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 
-  const subtotal = cartDetails.reduce((acc, item) => acc + (item?.price || 0) * (item?.quantity || 0), 0);
+  const cartDetails = useMemo(() => {
+    if (!allProducts || items.length === 0) return [];
+    return items.map(item => {
+      const product = allProducts.find(p => p.id === item.productId);
+      return product ? { ...product, quantity: item.quantity } : null;
+    }).filter((item): item is (Product & { quantity: number }) => item !== null);
+  }, [allProducts, items]);
+
+  const subtotal = cartDetails.reduce((acc, item) => acc + (item.price || 0) * (item.quantity || 0), 0);
   const tax = subtotal * 0.18;
-  const shipping = subtotal > 1000 ? 0 : 99;
+  const shipping = subtotal > 1000 || subtotal === 0 ? 0 : 99;
   const total = subtotal + tax + shipping;
 
   const handlePlaceOrder = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || cartDetails.length === 0) return;
     
     setIsProcessing(true);
     
     const formData = new FormData(e.currentTarget as HTMLFormElement);
     
-    // IMPORTANT: Saving with 'userId' (UID) as strictly required by security rules
     const orderData = {
       userId: user.id, 
       totalAmount: total,
@@ -59,13 +64,13 @@ export default function CheckoutPage() {
         phone: formData.get('phone')?.toString() || '',
       },
       items: cartDetails.map(item => ({
-        productId: item?.id || '',
-        name: item?.name || '',
-        price: item?.price || 0,
-        quantity: item?.quantity || 0,
-        weight: item?.weight || 0,
-        weightUnit: item?.weightUnit || 'grams',
-        imageUrl: item?.imageUrls?.[0] || ''
+        productId: item.id || '',
+        name: item.name || '',
+        price: item.price || 0,
+        quantity: item.quantity || 0,
+        weight: item.weight || 0,
+        weightUnit: item.weightUnit || 'grams',
+        imageUrl: item.imageUrls?.[0] || ''
       }))
     };
 
@@ -83,6 +88,15 @@ export default function CheckoutPage() {
       router.push('/orders');
     }, 1500);
   };
+
+  if (isProductsLoading) {
+    return (
+      <div className="container mx-auto px-4 py-24 flex flex-col items-center justify-center gap-4">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="text-muted-foreground font-medium">Preparing your order summary...</p>
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (
@@ -168,7 +182,7 @@ export default function CheckoutPage() {
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div className="max-h-60 overflow-y-auto space-y-4 pr-2">
-                {cartDetails.map((item) => item && (
+                {cartDetails.map((item) => (
                   <div key={item.id} className="flex justify-between items-center gap-4">
                     <div className="flex-1">
                       <p className="font-bold text-sm line-clamp-1">{item.name}</p>

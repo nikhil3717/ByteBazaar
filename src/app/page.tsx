@@ -1,8 +1,9 @@
+
 "use client"
 
 import { useState, useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, where } from 'firebase/firestore';
+import { collection, query, orderBy } from 'firebase/firestore';
 import { ProductCard } from '@/components/product/ProductCard';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -14,12 +15,11 @@ export default function Home() {
   const db = useFirestore();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
-  // Fetch all active products from live Firestore
+  // Use live products from Firestore
   const productsQuery = useMemoFirebase(() => {
     if (!db) return null;
     return query(
-      collection(db, 'products'), 
-      where('isActive', '==', true),
+      collection(db, 'products'),
       orderBy('createdAt', 'desc')
     );
   }, [db]);
@@ -28,8 +28,12 @@ export default function Home() {
 
   const filteredProducts = useMemo(() => {
     if (!allProducts) return [];
-    if (!selectedCategory) return allProducts;
-    return allProducts.filter(p => p.categoryId.toLowerCase() === selectedCategory.toLowerCase());
+    // Show only active products
+    const activeProducts = allProducts.filter(p => p.isActive === true);
+    if (!selectedCategory) return activeProducts;
+    return activeProducts.filter(
+      p => p.categoryId.toLowerCase() === selectedCategory.toLowerCase()
+    );
   }, [allProducts, selectedCategory]);
 
   return (
