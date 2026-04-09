@@ -5,12 +5,9 @@ service cloud.firestore {
 
     /**
      * CORE SECURITY PHILOSOPHY:
-     * This ruleset implements a robust Role-Based Access Control (RBAC) and Ownership model.
-     * 
-     * 1. DBAC (Database-Based Access Control): An administrative sentinel collection (`/roles_admin`) 
-     *    is used to verify admin privileges atomically.
-     * 2. Public Catalog: Product data is publicly readable to allow storefront browsing by guest users.
-     * 3. Ownership: Users can only access their own orders via the 'userId' field.
+     * 1. Public Storefront: Products and Categories are readable by anyone.
+     * 2. Administrative Control: Writing to products/categories requires 'admin' role.
+     * 3. Order Ownership: Customers can only access orders where 'userId' matches their UID.
      */
 
     // --- Helper Functions ---
@@ -34,38 +31,40 @@ service cloud.firestore {
     // --- Collection Rules ---
 
     match /users/{userId} {
-      allow get, list: if isOwner(userId) || isAdmin();
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
       allow create: if isOwner(userId) || isAdmin();
-      allow update: if (isOwner(userId) && resource != null) || isAdmin();
+      allow update: if isOwner(userId) || isAdmin();
       allow delete: if isAdmin();
     }
 
     match /roles_admin/{adminId} {
-      allow get: if isSignedIn();
-      allow list: if isAdmin();
-      allow create: if isOwner(adminId) || isAdmin();
-      allow update, delete: if isAdmin();
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
     }
 
     match /categories/{categoryId} {
-      allow read: if true; // Publicly viewable
-      allow create, update, delete: if isAdmin();
+      allow read: if true; // Publicly viewable for storefront
+      allow write: if isAdmin();
     }
 
     match /products/{productId} {
-      // Products MUST be viewable by everyone (including guests) for the storefront
-      allow read: if true;
-      allow create, update, delete: if isAdmin();
+      allow read: if true; // Publicly viewable for storefront
+      allow write: if isAdmin();
     }
 
     match /public_products/{productId} {
       allow read: if true;
-      allow create, update, delete: if isAdmin();
+      allow write: if isAdmin();
     }
 
     match /orders/{orderId} {
-      // Customers can only list their own orders by filtering by userId
-      allow list: if isAdmin() || (isSignedIn() && request.query.limit <= 100 && request.query.offsets == null && request.query.where.userId == request.auth.uid);
+      /**
+       * CUSTOMER ACCESS:
+       * Customers can list their own orders ONLY if they filter by their own UID.
+       * Ownership is determined by the 'userId' field in the document.
+       */
+      allow list: if isAdmin() || (isSignedIn() && request.query.where.userId == request.auth.uid);
       allow get: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isAdmin() || (isSignedIn() && request.resource.data.userId == request.auth.uid);
       allow update: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid && request.resource.data.userId == resource.data.userId);

@@ -44,7 +44,7 @@ export default function CheckoutPage() {
     
     const formData = new FormData(e.currentTarget as HTMLFormElement);
     
-    // IMPORTANT: Saving with 'userId' (UID) as requested
+    // IMPORTANT: Saving with 'userId' (UID) as strictly required by security rules
     const orderData = {
       userId: user.id, 
       totalAmount: total,

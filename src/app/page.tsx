@@ -14,8 +14,7 @@ import type { Product } from '@/lib/types';
 export default function Home() {
   const db = useFirestore();
 
-  // Fetch all active products from the master collection. 
-  // Security rules allow public read for this collection.
+  // Fetch all active products. Security rules now allow public read for this collection.
   const productsQuery = useMemoFirebase(() => {
     if (!db) return null;
     return query(
