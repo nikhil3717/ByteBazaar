@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo } from 'react';
@@ -6,7 +7,7 @@ import { collection, query } from 'firebase/firestore';
 import { ProductCard } from '@/components/product/ProductCard';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Truck, ShieldCheck, Zap, Loader2, Package, Search, Filter } from 'lucide-react';
+import { Truck, ShieldCheck, Zap, Loader2, Package, Search } from 'lucide-react';
 import { CATEGORIES } from '@/lib/mock-data';
 import { Input } from '@/components/ui/input';
 import type { Product } from '@/lib/types';
@@ -16,7 +17,7 @@ export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Fetch all products from live Firestore - No filters in query to allow client-side search/category filter easily
+  // Fetch all live products from Firestore
   const productsQuery = useMemoFirebase(() => {
     return query(collection(db, 'products'));
   }, [db]);
@@ -47,7 +48,7 @@ export default function Home() {
   return (
     <div className="flex flex-col gap-12 pb-24">
       {/* Dynamic Hero Section */}
-      <section className="relative min-h-[600px] flex items-center bg-primary overflow-hidden">
+      <section className="relative min-h-[500px] flex items-center bg-primary overflow-hidden">
         <div className="absolute inset-0 opacity-20">
           <div className="absolute top-0 -left-1/4 w-1/2 h-full bg-accent/30 blur-[120px] rounded-full" />
           <div className="absolute bottom-0 -right-1/4 w-1/2 h-full bg-blue-400/20 blur-[120px] rounded-full" />
@@ -55,25 +56,25 @@ export default function Home() {
         <div className="container mx-auto px-4 relative z-10 grid lg:grid-cols-2 gap-12 items-center">
           <div className="flex flex-col gap-8 animate-slide-up">
             <Badge className="w-fit bg-accent text-white px-4 py-1.5 text-sm font-bold border-none shadow-lg">
-              New Season Arrival
+              Official Store
             </Badge>
             <h1 className="text-5xl md:text-7xl font-headline font-black text-white leading-[1.1]">
-              Elevate Your <br />
+              Premium Tech & <br />
               <span className="text-accent underline decoration-4 underline-offset-8">Lifestyle.</span>
             </h1>
             <p className="text-xl text-white/80 max-w-lg leading-relaxed">
-              Discover the latest in premium gadgets, fashion, and home decor. Curated for those who refuse to settle.
+              Explore our curated selection of verified high-end gadgets and fashion. Designed for the modern life.
             </p>
             <div className="flex flex-wrap gap-4 pt-4">
               <Button size="lg" className="h-14 px-10 rounded-full bg-white text-primary hover:bg-white/90 text-lg font-bold shadow-xl">
-                Shop the Catalog
+                Browse Collection
               </Button>
             </div>
           </div>
-          <div className="hidden lg:block relative h-[500px] animate-fade-in delay-200">
+          <div className="hidden lg:block relative h-[400px]">
              <div className="absolute inset-0 bg-white/10 backdrop-blur-3xl rounded-[40px] border border-white/20 transform rotate-3" />
              <div className="absolute inset-4 bg-white/20 backdrop-blur-2xl rounded-[30px] border border-white/30 transform -rotate-2 flex items-center justify-center">
-                <Package className="h-32 w-32 text-white/40" />
+                <Package className="h-24 w-24 text-white/40" />
              </div>
           </div>
         </div>
@@ -83,9 +84,9 @@ export default function Home() {
       <div className="container mx-auto px-4 -mt-16 relative z-20">
         <div className="grid md:grid-cols-3 gap-6">
           {[
-            { icon: Truck, title: "Fast Shipping", desc: "Across all major cities", border: "border-primary" },
-            { icon: ShieldCheck, title: "Verified Brands", desc: "100% Genuine products", border: "border-accent" },
-            { icon: Zap, title: "Easy Returns", desc: "7-Day hassle-free returns", border: "border-primary" }
+            { icon: Truck, title: "Swift Delivery", desc: "Doorstep service in 48 hours", border: "border-primary" },
+            { icon: ShieldCheck, title: "Verified Gear", desc: "100% Genuine and Inspected", border: "border-accent" },
+            { icon: Zap, title: "Hassle-Free", desc: "7-Day seamless returns", border: "border-primary" }
           ].map((feature, i) => (
             <div key={i} className={`bg-card p-8 rounded-2xl shadow-xl border-b-4 ${feature.border} flex items-center gap-5 transition-transform hover:-translate-y-1`}>
               <div className="h-14 w-14 rounded-full bg-primary/5 flex items-center justify-center text-primary shrink-0">
@@ -100,19 +101,19 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Search & Categories */}
+      {/* Filters & Grid */}
       <section className="container mx-auto px-4 flex flex-col gap-8">
         <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
           <div className="relative w-full lg:max-w-md">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <Input 
-              placeholder="Search by product name..." 
+              placeholder="Search by name..." 
               className="pl-12 h-14 rounded-full border-none bg-card shadow-sm text-lg"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-4 w-full lg:w-auto scrollbar-hide">
+          <div className="flex gap-2 overflow-x-auto pb-4 w-full lg:w-auto">
             <Button 
               variant={selectedCategory === null ? "default" : "outline"} 
               className="rounded-full px-6 h-12 font-bold whitespace-nowrap"
@@ -133,11 +134,10 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Live Product Grid */}
         {isLoading ? (
           <div className="py-32 text-center flex flex-col items-center gap-4">
             <Loader2 className="h-12 w-12 animate-spin text-primary" />
-            <p className="font-bold text-lg text-muted-foreground">Refreshing Catalog...</p>
+            <p className="font-bold text-lg text-muted-foreground">Syncing Live Catalog...</p>
           </div>
         ) : filteredProducts.length === 0 ? (
           <div className="py-32 text-center flex flex-col items-center gap-6 bg-card/30 rounded-3xl border-2 border-dashed">
@@ -145,10 +145,9 @@ export default function Home() {
             <div className="space-y-2">
               <h3 className="text-2xl font-bold">No items found</h3>
               <p className="text-muted-foreground max-w-md mx-auto">
-                {searchTerm ? `We couldn't find anything matching "${searchTerm}"` : "Our shelves are currently being updated. Please check back shortly!"}
+                {searchTerm ? `No matches for "${searchTerm}"` : "Our collection is being updated. Check back soon!"}
               </p>
             </div>
-            {searchTerm && <Button onClick={() => setSearchTerm('')} variant="link">Clear Search</Button>}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">

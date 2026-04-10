@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -21,7 +22,7 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Products and Categories are publicly readable
+    // Products and Categories are publicly readable for storefront browsing
     match /products/{productId} {
       allow read: if true;
       allow write: if isAdmin();
@@ -40,19 +41,20 @@ service cloud.firestore {
       allow update: if isOwner(userId) || isAdmin();
     }
 
-    // Admin role verification
+    // Admin role verification sentinel
     match /roles_admin/{adminId} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // Orders and Order Items - secured by userId field
+    // Orders and Order Items - strictly secured by userId field
     match /orders/{orderId} {
+      // Customers can only list their own orders by filtering for their UID
       allow list: if isAdmin() || (isSignedIn() && request.query.where.userId == request.auth.uid);
       allow get: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
       
-      // Owners can update (cancel) or delete their own orders
+      // Owners can update (e.g., cancel) or delete their own orders
       allow update: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
 
