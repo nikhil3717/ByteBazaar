@@ -95,7 +95,7 @@ export default function MyOrdersPage() {
     deleteDocumentNonBlocking(orderRef);
     setOrderToDelete(null);
     toast({
-      title: "Record Deleted",
+      title: "Order Deleted",
       description: "The order record has been removed from your history.",
     });
   };
@@ -104,7 +104,7 @@ export default function MyOrdersPage() {
     return (
       <div className="container mx-auto px-4 py-24 flex flex-col items-center justify-center gap-4">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-        <p className="text-muted-foreground font-medium animate-pulse">Syncing your orders...</p>
+        <p className="text-muted-foreground font-medium animate-pulse">Syncing orders...</p>
       </div>
     );
   }
@@ -114,8 +114,8 @@ export default function MyOrdersPage() {
   return (
     <div className="container mx-auto px-4 py-12 max-w-4xl">
       <div className="flex flex-col gap-2 mb-8">
-        <h1 className="text-4xl font-headline font-bold">My Orders</h1>
-        <p className="text-muted-foreground">Track, manage, or cancel your recent purchases.</p>
+        <h1 className="text-4xl font-headline font-bold">Order History</h1>
+        <p className="text-muted-foreground">Manage your purchases, track deliveries, or cancel pending orders.</p>
       </div>
 
       {!orders || orders.length === 0 ? (
@@ -125,11 +125,11 @@ export default function MyOrdersPage() {
               <ShoppingBag className="h-10 w-10" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-xl font-bold">No orders found</h3>
-              <p className="text-muted-foreground max-w-xs">You haven't placed any orders yet. Start exploring our premium collection.</p>
+              <h3 className="text-xl font-bold">No orders yet</h3>
+              <p className="text-muted-foreground max-w-xs">Your purchase history is empty. Start shopping our premium catalog today.</p>
             </div>
             <Link href="/">
-              <Button className="rounded-full px-8">Browse Store</Button>
+              <Button className="rounded-full px-8">Shop Now</Button>
             </Link>
           </CardContent>
         </Card>
@@ -141,12 +141,12 @@ export default function MyOrdersPage() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <p className="text-xs font-mono font-bold text-primary uppercase tracking-tighter">
-                      Order #{order.id?.slice(-8).toUpperCase() || 'UNKNOWN'}
+                      Order #{order.id?.slice(-8).toUpperCase() || 'REF-N/A'}
                     </p>
                     <p className="text-sm text-muted-foreground">
                       {order.createdAt
                         ? format(parseDate(order.createdAt), 'MMMM dd, yyyy')
-                        : 'Recently'}
+                        : 'Just now'}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
@@ -171,6 +171,7 @@ export default function MyOrdersPage() {
                                 alt={item.name}
                                 fill
                                 className="object-cover"
+                                sizes="48px"
                               />
                             ) : (
                               <div className="h-full w-full flex items-center justify-center">
@@ -180,7 +181,7 @@ export default function MyOrdersPage() {
                           </div>
                           <div>
                             <p className="text-sm font-bold line-clamp-1">{item.name}</p>
-                            <p className="text-xs text-muted-foreground">Quantity: {item.quantity}</p>
+                            <p className="text-xs text-muted-foreground">Qty: {item.quantity}</p>
                           </div>
                         </div>
                         <p className="text-sm font-semibold">₹{(item.price * item.quantity).toLocaleString('en-IN')}</p>
@@ -192,11 +193,10 @@ export default function MyOrdersPage() {
 
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-1">
-                      <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Shipping To</p>
-                      <p className="text-sm font-medium">{order.shippingAddress?.fullName || 'Customer'}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {order.shippingAddress?.city || 'Address details'}
-                        {order.shippingAddress?.pin ? `, ${order.shippingAddress.pin}` : ''}
+                      <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Delivery To</p>
+                      <p className="text-sm font-medium">{order.shippingAddress?.fullName || user.name}</p>
+                      <p className="text-xs text-muted-foreground truncate w-48 sm:w-64">
+                        {order.shippingAddress?.address}, {order.shippingAddress?.city}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -208,7 +208,7 @@ export default function MyOrdersPage() {
                           onClick={() => handleCancelOrder(order.id)}
                         >
                           <XCircle className="h-4 w-4" />
-                          Cancel Order
+                          Cancel
                         </Button>
                       )}
                       {(order.status === 'cancelled' || order.status === 'delivered') && (
@@ -219,11 +219,11 @@ export default function MyOrdersPage() {
                           onClick={() => setOrderToDelete(order.id)}
                         >
                           <Trash2 className="h-4 w-4" />
-                          Delete Record
+                          Delete
                         </Button>
                       )}
                       <Button variant="outline" size="sm" className="gap-2 group">
-                        View Details
+                        Details
                         <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                       </Button>
                     </div>
@@ -241,19 +241,19 @@ export default function MyOrdersPage() {
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               <AlertCircle className="h-5 w-5 text-destructive" />
-              Are you absolutely sure?
+              Delete order record?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete this order record from your history. This action cannot be undone.
+              This will remove this order from your history permanently. This action cannot be reversed.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>Keep Record</AlertDialogCancel>
             <AlertDialogAction 
               onClick={() => orderToDelete && handleDeleteOrder(orderToDelete)}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Delete
+              Delete Permanently
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
