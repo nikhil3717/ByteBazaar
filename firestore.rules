@@ -3,23 +3,16 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * CORE SECURITY PHILOSOPHY:
-     * 1. Public Storefront: Products and Categories are readable by anyone (guests & customers).
-     * 2. Administrative Control: Writing to products/categories/admin-roles requires 'admin' role.
-     * 3. Order Ownership: Customers can only access orders where 'userId' matches their UID.
-     * 4. User Profiles: Users can manage their own profiles.
+     * CORE SECURITY rules for ByteBazaar:
+     * 1. Public Storefront: Anyone can browse products and categories.
+     * 2. Administrative Control: Only admins can manage the catalog.
+     * 3. Order Security: Customers can only access their own orders (owned by userId).
      */
-
-    // --- Helper Functions ---
 
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /** 
-     * Verifies if the authenticated user has administrative privileges.
-     * Uses a sentinel document in the roles_admin collection.
-     */
     function isAdmin() {
       return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
     }
@@ -28,9 +21,7 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // --- Collection Rules ---
-
-    // Products and Categories are publicly readable for the storefront
+    // Products and Categories are publicly readable
     match /products/{productId} {
       allow read: if true;
       allow write: if isAdmin();
@@ -47,21 +38,16 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isSignedIn(); 
       allow update: if isOwner(userId) || isAdmin();
-      allow delete: if isAdmin();
     }
 
-    // Administrative sentinel collection
+    // Admin role verification
     match /roles_admin/{adminId} {
-      allow read: if isSignedIn() || isAdmin();
+      allow read: if true;
       allow write: if isAdmin();
     }
 
-    // Orders and Order Items
+    // Orders and Order Items - strictly secured by userId field
     match /orders/{orderId} {
-      /**
-       * Ownership is determined by the 'userId' field in the document.
-       * Customers must filter queries by their UID to satisfy the 'list' rule.
-       */
       allow list: if isAdmin() || (isSignedIn() && request.query.where.userId == request.auth.uid);
       allow get: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
@@ -72,7 +58,6 @@ service cloud.firestore {
         allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
         allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
         allow update: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
-        allow delete: if isAdmin();
       }
     }
   }

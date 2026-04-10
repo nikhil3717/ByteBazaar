@@ -22,19 +22,21 @@ export default function CartPage() {
   const [isAuthDialogOpen, setIsAuthDialogOpen] = useState(false);
   const db = useFirestore();
 
-  // Fetch real products to resolve cart details from live data
+  // Fetch real products from Firestore to resolve prices and details
   const productsQuery = useMemoFirebase(() => query(collection(db, 'products')), [db]);
   const { data: allProducts, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 
   const cartDetails = useMemo(() => {
     if (!allProducts || items.length === 0) return [];
-    return items.map(item => {
-      const product = allProducts.find(p => p.id === item.productId);
-      return product ? { ...product, quantity: item.quantity } : null;
+    
+    return items.map(cartItem => {
+      const product = allProducts.find(p => p.id === cartItem.productId);
+      if (!product) return null;
+      return { ...product, quantity: cartItem.quantity };
     }).filter((item): item is (Product & { quantity: number }) => item !== null);
   }, [allProducts, items]);
 
-  const subtotal = cartDetails.reduce((acc, item) => acc + (item.price || 0) * (item.quantity || 0), 0);
+  const subtotal = cartDetails.reduce((acc, item) => acc + (item.price * item.quantity), 0);
   const tax = subtotal * 0.18; // 18% GST
   const shipping = subtotal > 1000 || subtotal === 0 ? 0 : 99;
   const total = subtotal + tax + shipping;
@@ -50,8 +52,8 @@ export default function CartPage() {
   if (isProductsLoading) {
     return (
       <div className="container mx-auto px-4 py-24 flex flex-col items-center justify-center gap-4">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-muted-foreground font-medium">Syncing your cart with live prices...</p>
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+        <p className="text-muted-foreground font-medium">Updating live prices...</p>
       </div>
     );
   }
@@ -59,18 +61,18 @@ export default function CartPage() {
   if (items.length === 0) {
     return (
       <div className="container mx-auto px-4 py-24 text-center">
-        <div className="flex flex-col items-center gap-6 animate-fade-in">
+        <div className="flex flex-col items-center gap-8 animate-fade-in">
           <div className="h-24 w-24 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
             <ShoppingBag className="h-12 w-12" />
           </div>
-          <div className="space-y-2">
-            <h1 className="text-3xl font-headline font-bold">Your cart is empty</h1>
-            <p className="text-muted-foreground max-w-sm mx-auto">
+          <div className="space-y-3">
+            <h1 className="text-4xl font-headline font-bold">Your cart is empty</h1>
+            <p className="text-muted-foreground max-w-sm mx-auto text-lg">
               Looks like you haven't added anything yet. Start exploring our premium collection today.
             </p>
           </div>
           <Link href="/">
-            <Button size="lg" className="rounded-full px-8">Browse Catalog</Button>
+            <Button size="lg" className="rounded-full px-12 h-14 text-lg font-bold">Start Shopping</Button>
           </Link>
         </div>
       </div>
@@ -78,60 +80,60 @@ export default function CartPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-12">
-      <h1 className="text-3xl font-headline font-bold mb-8">Shopping Cart</h1>
+    <div className="container mx-auto px-4 py-16">
+      <h1 className="text-4xl font-headline font-bold mb-12">My Shopping Cart</h1>
       
-      <div className="grid lg:grid-cols-3 gap-8">
+      <div className="grid lg:grid-cols-3 gap-12">
         {/* Cart Items */}
-        <div className="lg:col-span-2 flex flex-col gap-4">
+        <div className="lg:col-span-2 flex flex-col gap-6">
           {cartDetails.map((product) => (
-            <Card key={product.id} className="overflow-hidden border-none shadow-sm bg-card/50">
-              <CardContent className="p-4 flex gap-4">
-                <div className="relative h-24 w-24 rounded-lg overflow-hidden border bg-muted flex-shrink-0">
+            <Card key={product.id} className="overflow-hidden border-none shadow-sm bg-card hover:shadow-md transition-shadow">
+              <CardContent className="p-6 flex flex-col sm:flex-row gap-6">
+                <div className="relative h-32 w-32 rounded-xl overflow-hidden border bg-muted flex-shrink-0 mx-auto sm:mx-0">
                   {product.imageUrls?.[0] ? (
                     <Image src={product.imageUrls[0]} alt={product.name} fill className="object-cover" />
                   ) : (
                     <div className="h-full w-full flex items-center justify-center">
-                      <Package className="h-8 w-8 text-muted-foreground/30" />
+                      <Package className="h-10 w-10 text-muted-foreground/30" />
                     </div>
                   )}
                 </div>
-                <div className="flex-1 flex flex-col justify-between">
-                  <div className="flex justify-between gap-2">
-                    <div>
-                      <h3 className="font-bold text-lg line-clamp-1">{product.name}</h3>
-                      <p className="text-sm text-muted-foreground capitalize">{product.categoryId}</p>
+                <div className="flex-1 flex flex-col justify-between gap-4">
+                  <div className="flex justify-between items-start gap-4">
+                    <div className="space-y-1">
+                      <h3 className="font-bold text-xl line-clamp-1">{product.name}</h3>
+                      <Badge variant="secondary" className="capitalize px-3">{product.categoryId}</Badge>
                     </div>
                     <Button 
                       variant="ghost" 
                       size="icon" 
-                      className="text-destructive hover:bg-destructive/10"
+                      className="text-destructive hover:bg-destructive/10 shrink-0"
                       onClick={() => removeItem(product.id)}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-5 w-5" />
                     </Button>
                   </div>
                   <div className="flex justify-between items-end">
-                    <div className="flex items-center border rounded-md h-9 bg-background">
+                    <div className="flex items-center border rounded-xl h-11 bg-background overflow-hidden">
                       <Button 
                         variant="ghost" 
                         size="icon" 
-                        className="h-8 w-8"
+                        className="h-10 w-10 rounded-none border-r"
                         onClick={() => updateQuantity(product.id, product.quantity - 1)}
                       >
-                        <Minus className="h-3 w-3" />
+                        <Minus className="h-4 w-4" />
                       </Button>
-                      <span className="w-8 text-center text-sm font-bold">{product.quantity}</span>
+                      <span className="w-12 text-center text-lg font-bold">{product.quantity}</span>
                       <Button 
                         variant="ghost" 
                         size="icon" 
-                        className="h-8 w-8"
+                        className="h-10 w-10 rounded-none border-l"
                         onClick={() => updateQuantity(product.id, product.quantity + 1)}
                       >
-                        <Plus className="h-3 w-3" />
+                        <Plus className="h-4 w-4" />
                       </Button>
                     </div>
-                    <p className="font-bold text-lg">₹{(product.price * product.quantity).toLocaleString('en-IN')}</p>
+                    <p className="font-bold text-2xl text-primary">₹{(product.price * product.quantity).toLocaleString('en-IN')}</p>
                   </div>
                 </div>
               </CardContent>
@@ -140,43 +142,45 @@ export default function CartPage() {
         </div>
 
         {/* Summary */}
-        <div className="flex flex-col gap-6">
-          <Card className="shadow-lg border-none">
-            <CardContent className="p-6 flex flex-col gap-4">
-              <h2 className="text-xl font-bold">Order Summary</h2>
-              <div className="space-y-3">
-                <div className="flex justify-between text-muted-foreground">
+        <div className="flex flex-col gap-8">
+          <Card className="shadow-2xl border-none bg-card">
+            <CardContent className="p-8 flex flex-col gap-6">
+              <h2 className="text-2xl font-bold">Order Summary</h2>
+              <div className="space-y-4">
+                <div className="flex justify-between text-muted-foreground text-lg">
                   <span>Subtotal</span>
-                  <span>₹{subtotal.toLocaleString('en-IN')}</span>
+                  <span className="font-medium">₹{subtotal.toLocaleString('en-IN')}</span>
                 </div>
-                <div className="flex justify-between text-muted-foreground">
+                <div className="flex justify-between text-muted-foreground text-lg">
                   <span>GST (18%)</span>
-                  <span>₹{tax.toLocaleString('en-IN')}</span>
+                  <span className="font-medium">₹{tax.toLocaleString('en-IN')}</span>
                 </div>
-                <div className="flex justify-between text-muted-foreground">
+                <div className="flex justify-between text-muted-foreground text-lg">
                   <span>Shipping</span>
-                  <span>{shipping === 0 ? 'FREE' : `₹${shipping}`}</span>
+                  <span className="font-bold text-green-600">
+                    {shipping === 0 ? 'FREE' : `₹${shipping}`}
+                  </span>
                 </div>
-                <Separator />
-                <div className="flex justify-between text-xl font-bold">
-                  <span>Total</span>
+                <Separator className="my-2" />
+                <div className="flex justify-between text-2xl font-bold pt-2">
+                  <span>Grand Total</span>
                   <span className="text-primary">₹{total.toLocaleString('en-IN')}</span>
                 </div>
               </div>
               <Button 
                 onClick={handleProceedToCheckout}
-                className="w-full h-12 text-lg font-bold group mt-4 rounded-full"
+                className="w-full h-16 text-xl font-bold group mt-4 rounded-2xl shadow-lg"
               >
-                Proceed to Checkout
-                <ArrowRight className="h-5 w-5 ml-2 transition-transform group-hover:translate-x-1" />
+                Checkout Now
+                <ArrowRight className="h-6 w-6 ml-2 transition-transform group-hover:translate-x-2" />
               </Button>
             </CardContent>
           </Card>
           
-          <div className="bg-primary/5 p-4 rounded-lg border border-primary/20 flex gap-3">
-            <Package className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-            <p className="text-xs text-muted-foreground">
-              Secure checkout powered by ByteBazaar. All items are covered by our 7-day return policy.
+          <div className="bg-primary/5 p-6 rounded-2xl border border-primary/20 flex gap-4 items-start">
+            <Package className="h-6 w-6 text-primary shrink-0 mt-1" />
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              ByteBazaar guarantees 100% genuine products. Your checkout is protected with military-grade encryption. Free returns within 7 days.
             </p>
           </div>
         </div>
