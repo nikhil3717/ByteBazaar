@@ -1,19 +1,40 @@
 "use client"
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { useFirestore, useCollection, useMemoFirebase, updateDocumentNonBlocking, deleteDocumentNonBlocking } from '@/firebase';
+import { collection, query, where, doc } from 'firebase/firestore';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Package, ChevronRight, ShoppingBag, Clock, CheckCircle2, Truck, XCircle } from 'lucide-react';
+import { 
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { 
+  Package, 
+  ChevronRight, 
+  ShoppingBag, 
+  Clock, 
+  CheckCircle2, 
+  Truck, 
+  XCircle, 
+  Trash2, 
+  AlertCircle 
+} from 'lucide-react';
 import { format } from 'date-fns';
 import Link from 'next/link';
 import Image from 'next/image';
 import type { Order, OrderStatus } from '@/lib/types';
+import { toast } from '@/hooks/use-toast';
 
 const StatusIcon = ({ status }: { status: OrderStatus }) => {
   switch (status) {
@@ -26,7 +47,6 @@ const StatusIcon = ({ status }: { status: OrderStatus }) => {
   }
 };
 
-// ✅ Helper to safely parse Firestore Timestamp or string date
 const parseDate = (date: any): Date => {
   if (!date) return new Date(0);
   if (typeof date.toDate === 'function') return date.toDate();
@@ -37,6 +57,7 @@ export default function MyOrdersPage() {
   const { user, isLoading: isAuthLoading, isSynced } = useAuth();
   const router = useRouter();
   const db = useFirestore();
+  const [orderToDelete, setOrderToDelete] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isAuthLoading && isSynced && !user) {
@@ -44,7 +65,6 @@ export default function MyOrdersPage() {
     }
   }, [user, isAuthLoading, isSynced, router]);
 
-  // ✅ Removed orderBy — no composite index needed
   const ordersQuery = useMemoFirebase(() => {
     if (!user || !isSynced || !user.id) return null;
     return query(
@@ -55,10 +75,30 @@ export default function MyOrdersPage() {
 
   const { data: rawOrders, isLoading: isOrdersLoading } = useCollection<Order>(ordersQuery);
 
-  // ✅ Client-side sort by createdAt desc
   const orders = rawOrders?.slice().sort((a, b) => {
     return parseDate(b.createdAt).getTime() - parseDate(a.createdAt).getTime();
   });
+
+  const handleCancelOrder = (orderId: string) => {
+    if (!db) return;
+    const orderRef = doc(db, 'orders', orderId);
+    updateDocumentNonBlocking(orderRef, { status: 'cancelled' });
+    toast({
+      title: "Order Cancelled",
+      description: "Your order has been cancelled successfully.",
+    });
+  };
+
+  const handleDeleteOrder = (orderId: string) => {
+    if (!db) return;
+    const orderRef = doc(db, 'orders', orderId);
+    deleteDocumentNonBlocking(orderRef);
+    setOrderToDelete(null);
+    toast({
+      title: "Record Deleted",
+      description: "The order record has been removed from your history.",
+    });
+  };
 
   if (isAuthLoading || !isSynced || (isOrdersLoading && !orders)) {
     return (
@@ -75,7 +115,7 @@ export default function MyOrdersPage() {
     <div className="container mx-auto px-4 py-12 max-w-4xl">
       <div className="flex flex-col gap-2 mb-8">
         <h1 className="text-4xl font-headline font-bold">My Orders</h1>
-        <p className="text-muted-foreground">Track and manage your recent purchases.</p>
+        <p className="text-muted-foreground">Track, manage, or cancel your recent purchases.</p>
       </div>
 
       {!orders || orders.length === 0 ? (
@@ -103,7 +143,6 @@ export default function MyOrdersPage() {
                     <p className="text-xs font-mono font-bold text-primary uppercase tracking-tighter">
                       Order #{order.id?.slice(-8).toUpperCase() || 'UNKNOWN'}
                     </p>
-                    {/* ✅ Fixed createdAt parsing for Firestore Timestamp */}
                     <p className="text-sm text-muted-foreground">
                       {order.createdAt
                         ? format(parseDate(order.createdAt), 'MMMM dd, yyyy')
@@ -160,10 +199,34 @@ export default function MyOrdersPage() {
                         {order.shippingAddress?.pin ? `, ${order.shippingAddress.pin}` : ''}
                       </p>
                     </div>
-                    <Button variant="outline" size="sm" className="gap-2 group">
-                      View Details
-                      <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      {order.status === 'pending' && (
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="text-destructive border-destructive/20 hover:bg-destructive/10 gap-2"
+                          onClick={() => handleCancelOrder(order.id)}
+                        >
+                          <XCircle className="h-4 w-4" />
+                          Cancel Order
+                        </Button>
+                      )}
+                      {(order.status === 'cancelled' || order.status === 'delivered') && (
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          className="text-muted-foreground hover:text-destructive gap-2"
+                          onClick={() => setOrderToDelete(order.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                          Delete Record
+                        </Button>
+                      )}
+                      <Button variant="outline" size="sm" className="gap-2 group">
+                        View Details
+                        <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </CardContent>
@@ -171,6 +234,30 @@ export default function MyOrdersPage() {
           ))}
         </div>
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!orderToDelete} onOpenChange={(open) => !open && setOrderToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertCircle className="h-5 w-5 text-destructive" />
+              Are you absolutely sure?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete this order record from your history. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => orderToDelete && handleDeleteOrder(orderToDelete)}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
