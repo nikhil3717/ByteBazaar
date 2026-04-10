@@ -51,7 +51,7 @@ export default function CartPage() {
     return (
       <div className="container mx-auto px-4 py-24 flex flex-col items-center justify-center gap-4">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-muted-foreground font-medium">Syncing your cart with ByteBazaar catalog...</p>
+        <p className="text-muted-foreground font-medium">Syncing your cart with live prices...</p>
       </div>
     );
   }
@@ -66,11 +66,11 @@ export default function CartPage() {
           <div className="space-y-2">
             <h1 className="text-3xl font-headline font-bold">Your cart is empty</h1>
             <p className="text-muted-foreground max-w-sm mx-auto">
-              Looks like you haven't added anything to your cart yet. Explore our latest drops.
+              Looks like you haven't added anything yet. Start exploring our premium collection today.
             </p>
           </div>
           <Link href="/">
-            <Button size="lg" className="rounded-full px-8">Start Shopping</Button>
+            <Button size="lg" className="rounded-full px-8">Browse Catalog</Button>
           </Link>
         </div>
       </div>
@@ -165,7 +165,7 @@ export default function CartPage() {
               </div>
               <Button 
                 onClick={handleProceedToCheckout}
-                className="w-full h-12 text-lg font-bold group mt-4"
+                className="w-full h-12 text-lg font-bold group mt-4 rounded-full"
               >
                 Proceed to Checkout
                 <ArrowRight className="h-5 w-5 ml-2 transition-transform group-hover:translate-x-1" />
@@ -176,7 +176,7 @@ export default function CartPage() {
           <div className="bg-primary/5 p-4 rounded-lg border border-primary/20 flex gap-3">
             <Package className="h-5 w-5 text-primary shrink-0 mt-0.5" />
             <p className="text-xs text-muted-foreground">
-              By proceeding, you agree to our <span className="underline cursor-pointer">Terms of Service</span> and <span className="underline cursor-pointer">Refund Policy</span>.
+              Secure checkout powered by ByteBazaar. All items are covered by our 7-day return policy.
             </p>
           </div>
         </div>

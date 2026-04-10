@@ -1,10 +1,9 @@
-
 "use client"
 
 import { useMemo, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore'; // ✅ orderBy hataya
 import { 
   Table, 
   TableBody, 
@@ -22,30 +21,41 @@ import { Search, UserRound, Mail, Calendar, Filter, MoreHorizontal } from 'lucid
 import { format } from 'date-fns';
 import type { User } from '@/lib/types';
 
+// ✅ Safe date parser for Firestore Timestamp or string
+const parseDate = (date: any): Date => {
+  if (!date) return new Date(0);
+  if (typeof date.toDate === 'function') return date.toDate();
+  return new Date(date);
+};
+
 export default function AdminCustomersPage() {
   const db = useFirestore();
   const { isAdmin, isLoading: isAuthLoading, isSynced } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Fetch only users with role 'customer'
+  // ✅ Removed orderBy — no composite index needed
   const customersQuery = useMemoFirebase(() => {
     if (isAuthLoading || !isAdmin || !isSynced) return null;
     return query(
       collection(db, 'users'), 
-      where('role', '==', 'customer'),
-      orderBy('createdAt', 'desc')
+      where('role', '==', 'customer')
     );
   }, [db, isAdmin, isAuthLoading, isSynced]);
 
-  const { data: customers, isLoading: isCustomersLoading } = useCollection<User>(customersQuery);
+  const { data: rawCustomers, isLoading: isCustomersLoading } = useCollection<User>(customersQuery);
 
+  // ✅ Client-side sort + search filter
   const filteredCustomers = useMemo(() => {
-    if (!customers) return [];
-    return customers.filter(customer => 
-      customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      customer.email.toLowerCase().includes(searchTerm.toLowerCase())
+    if (!rawCustomers) return [];
+    const sorted = rawCustomers.slice().sort((a, b) => 
+      parseDate(b.createdAt).getTime() - parseDate(a.createdAt).getTime()
     );
-  }, [customers, searchTerm]);
+    if (!searchTerm) return sorted;
+    return sorted.filter(customer => 
+      customer.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      customer.email?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [rawCustomers, searchTerm]);
 
   const isLoading = isAuthLoading || isCustomersLoading || !isSynced;
 
@@ -74,7 +84,7 @@ export default function AdminCustomersPage() {
                 Filter
               </Button>
               <Badge variant="secondary" className="h-9 px-4 flex items-center">
-                Total: {customers?.length || 0}
+                Total: {rawCustomers?.length || 0}
               </Badge>
             </div>
           </div>
@@ -113,12 +123,14 @@ export default function AdminCustomersPage() {
                         <div className="flex items-center gap-3">
                           <Avatar className="h-10 w-10 border">
                             <AvatarFallback className="bg-primary/10 text-primary font-bold">
-                              {customer.name.charAt(0).toUpperCase()}
+                              {customer.name?.charAt(0).toUpperCase() || '?'}
                             </AvatarFallback>
                           </Avatar>
                           <div className="flex flex-col">
                             <span className="font-bold text-sm">{customer.name}</span>
-                            <span className="text-[10px] text-muted-foreground font-mono">ID: {customer.id.slice(-8).toUpperCase()}</span>
+                            <span className="text-[10px] text-muted-foreground font-mono">
+                              ID: {customer.id?.slice(-8).toUpperCase()}
+                            </span>
                           </div>
                         </div>
                       </TableCell>
@@ -133,7 +145,10 @@ export default function AdminCustomersPage() {
                       <TableCell>
                         <div className="flex items-center gap-2 text-xs">
                           <Calendar className="h-3 w-3 text-muted-foreground" />
-                          {customer.createdAt ? format(new Date(customer.createdAt), 'MMM dd, yyyy') : 'N/A'}
+                          {/* ✅ Fixed Firestore Timestamp parsing */}
+                          {customer.createdAt 
+                            ? format(parseDate(customer.createdAt), 'MMM dd, yyyy') 
+                            : 'N/A'}
                         </div>
                       </TableCell>
                       <TableCell>
