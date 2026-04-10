@@ -1,11 +1,10 @@
-
 "use client"
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, orderBy } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -27,6 +26,13 @@ const StatusIcon = ({ status }: { status: OrderStatus }) => {
   }
 };
 
+// ✅ Helper to safely parse Firestore Timestamp or string date
+const parseDate = (date: any): Date => {
+  if (!date) return new Date(0);
+  if (typeof date.toDate === 'function') return date.toDate();
+  return new Date(date);
+};
+
 export default function MyOrdersPage() {
   const { user, isLoading: isAuthLoading, isSynced } = useAuth();
   const router = useRouter();
@@ -38,18 +44,21 @@ export default function MyOrdersPage() {
     }
   }, [user, isAuthLoading, isSynced, router]);
 
+  // ✅ Removed orderBy — no composite index needed
   const ordersQuery = useMemoFirebase(() => {
-    // IMPORTANT: Security rules require filtering by 'userId' field matching current UID
     if (!user || !isSynced || !user.id) return null;
-    
     return query(
       collection(db, 'orders'),
-      where('userId', '==', user.id),
-      orderBy('createdAt', 'desc')
+      where('userId', '==', user.id)
     );
   }, [db, user, isSynced]);
 
-  const { data: orders, isLoading: isOrdersLoading } = useCollection<Order>(ordersQuery);
+  const { data: rawOrders, isLoading: isOrdersLoading } = useCollection<Order>(ordersQuery);
+
+  // ✅ Client-side sort by createdAt desc
+  const orders = rawOrders?.slice().sort((a, b) => {
+    return parseDate(b.createdAt).getTime() - parseDate(a.createdAt).getTime();
+  });
 
   if (isAuthLoading || !isSynced || (isOrdersLoading && !orders)) {
     return (
@@ -94,8 +103,11 @@ export default function MyOrdersPage() {
                     <p className="text-xs font-mono font-bold text-primary uppercase tracking-tighter">
                       Order #{order.id?.slice(-8).toUpperCase() || 'UNKNOWN'}
                     </p>
+                    {/* ✅ Fixed createdAt parsing for Firestore Timestamp */}
                     <p className="text-sm text-muted-foreground">
-                      {order.createdAt ? format(new Date(order.createdAt), 'MMMM dd, yyyy') : 'Recently'}
+                      {order.createdAt
+                        ? format(parseDate(order.createdAt), 'MMMM dd, yyyy')
+                        : 'Recently'}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
@@ -115,10 +127,10 @@ export default function MyOrdersPage() {
                         <div className="flex items-center gap-3">
                           <div className="relative h-12 w-12 rounded overflow-hidden border bg-muted flex-shrink-0">
                             {item.imageUrl ? (
-                              <Image 
-                                src={item.imageUrl} 
-                                alt={item.name} 
-                                fill 
+                              <Image
+                                src={item.imageUrl}
+                                alt={item.name}
+                                fill
                                 className="object-cover"
                               />
                             ) : (
@@ -136,14 +148,17 @@ export default function MyOrdersPage() {
                       </div>
                     ))}
                   </div>
-                  
+
                   <Separator className="my-6" />
-                  
+
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-1">
                       <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Shipping To</p>
                       <p className="text-sm font-medium">{order.shippingAddress?.fullName || 'Customer'}</p>
-                      <p className="text-xs text-muted-foreground">{order.shippingAddress?.city || 'Address details'}{order.shippingAddress?.pin ? `, ${order.shippingAddress.pin}` : ''}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {order.shippingAddress?.city || 'Address details'}
+                        {order.shippingAddress?.pin ? `, ${order.shippingAddress.pin}` : ''}
+                      </p>
                     </div>
                     <Button variant="outline" size="sm" className="gap-2 group">
                       View Details

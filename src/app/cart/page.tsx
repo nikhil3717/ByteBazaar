@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo } from 'react';
@@ -23,7 +22,7 @@ export default function CartPage() {
   const [isAuthDialogOpen, setIsAuthDialogOpen] = useState(false);
   const db = useFirestore();
 
-  // Fetch real products to match with cart items
+  // Fetch real products to resolve cart details from live data
   const productsQuery = useMemoFirebase(() => query(collection(db, 'products')), [db]);
   const { data: allProducts, isLoading: isProductsLoading } = useCollection<Product>(productsQuery);
 
@@ -52,7 +51,7 @@ export default function CartPage() {
     return (
       <div className="container mx-auto px-4 py-24 flex flex-col items-center justify-center gap-4">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-muted-foreground font-medium">Syncing your cart details...</p>
+        <p className="text-muted-foreground font-medium">Syncing your cart with ByteBazaar catalog...</p>
       </div>
     );
   }
@@ -151,7 +150,7 @@ export default function CartPage() {
                   <span>₹{subtotal.toLocaleString('en-IN')}</span>
                 </div>
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Tax (GST 18%)</span>
+                  <span>GST (18%)</span>
                   <span>₹{tax.toLocaleString('en-IN')}</span>
                 </div>
                 <div className="flex justify-between text-muted-foreground">

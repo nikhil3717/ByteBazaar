@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo } from 'react';
@@ -15,9 +14,8 @@ export default function Home() {
   const db = useFirestore();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
-  // Use live products from Firestore
+  // Use live products from Firestore - explicitly public read access
   const productsQuery = useMemoFirebase(() => {
-    if (!db) return null;
     return query(
       collection(db, 'products'),
       orderBy('createdAt', 'desc')
@@ -127,7 +125,7 @@ export default function Home() {
           <div className="py-24 text-center">
             <div className="flex flex-col items-center gap-4">
               <Loader2 className="h-10 w-10 animate-spin text-primary" />
-              <p className="font-medium text-muted-foreground">Connecting to ByteBazaar...</p>
+              <p className="font-medium text-muted-foreground">Loading ByteBazaar products...</p>
             </div>
           </div>
         ) : filteredProducts.length === 0 ? (
@@ -138,7 +136,7 @@ export default function Home() {
               <p className="text-sm text-muted-foreground">
                 {selectedCategory 
                   ? `No products found in the "${selectedCategory}" category.` 
-                  : "We are restocking our latest collection. Check back soon!"}
+                  : "Start by adding products in the Admin panel."}
               </p>
             </div>
           </div>
