@@ -23,6 +23,7 @@ service cloud.firestore {
     }
 
     // Products and Categories are publicly readable for storefront browsing
+    // Using read (covers get and list) to ensure permission denied errors are resolved
     match /products/{productId} {
       allow read: if true;
       allow write: if isAdmin();
@@ -50,6 +51,7 @@ service cloud.firestore {
     // Orders and Order Items - strictly secured by userId field
     match /orders/{orderId} {
       // Customers can only list their own orders by filtering for their UID
+      // Admin can list all orders
       allow list: if isAdmin() || (isSignedIn() && request.query.where.userId == request.auth.uid);
       allow get: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;

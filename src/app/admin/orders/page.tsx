@@ -29,7 +29,7 @@ import {
   CardTitle 
 } from '@/components/ui/card';
 import { format } from 'date-fns';
-import { ShoppingBag, Search, Filter, Eye, Package } from 'lucide-react';
+import { ShoppingBag, Search, Filter, Eye, Package, Phone } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import type { Order, OrderStatus } from '@/lib/types';
 import { toast } from '@/hooks/use-toast';
@@ -53,6 +53,7 @@ export default function AdminOrdersPage() {
     return orders.filter(order => 
       order.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
       order.shippingAddress?.fullName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      order.shippingAddress?.phone?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       order.status.toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [orders, searchTerm]);
@@ -72,8 +73,8 @@ export default function AdminOrdersPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-bold tracking-tight">Orders Management</h1>
-        <p className="text-muted-foreground">Monitor and update customer order statuses in real-time.</p>
+        <h1 className="text-3xl font-bold tracking-tight text-foreground">Orders Management</h1>
+        <p className="text-sm text-muted-foreground">Monitor and update customer order statuses in real-time.</p>
       </div>
 
       <Card className="border-none shadow-sm">
@@ -82,7 +83,7 @@ export default function AdminOrdersPage() {
             <div className="relative flex-1 w-full sm:max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input 
-                placeholder="Search by Order ID or Customer..." 
+                placeholder="Search by Order ID, Customer, or Phone..." 
                 className="pl-9 h-10"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -166,12 +167,15 @@ export default function AdminOrdersPage() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="flex flex-col">
+                        <div className="flex flex-col gap-1">
                           <span className="font-bold text-sm">{order.shippingAddress?.fullName || 'Guest'}</span>
-                          <span className="text-xs text-muted-foreground truncate w-32">{order.shippingAddress?.city || 'Unknown'}</span>
-                          <span className="text-xs text-muted-foreground truncate w-32">{order.shippingAddress?.pin || 'Unknown'} , {order.shippingAddress?.state || 'Unknown'}</span>
-                          <span className="text-xs text-muted-foreground truncate w-32">{order.shippingAddress?.address || 'Unknown'}</span>
-
+                          <div className="flex items-center gap-1.5 text-xs text-primary font-medium">
+                            <Phone className="h-3 w-3" />
+                            {order.shippingAddress?.phone || 'No phone'}
+                          </div>
+                          <span className="text-[10px] text-muted-foreground truncate w-40 leading-tight">
+                            {order.shippingAddress?.address}, {order.shippingAddress?.city}, {order.shippingAddress?.state} {order.shippingAddress?.pin}
+                          </span>
                         </div>
                       </TableCell>
                       <TableCell className="font-bold">

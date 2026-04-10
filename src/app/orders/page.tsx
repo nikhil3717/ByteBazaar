@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useState } from 'react';
@@ -28,7 +29,8 @@ import {
   Truck, 
   XCircle, 
   Trash2, 
-  AlertCircle 
+  AlertCircle,
+  Phone
 } from 'lucide-react';
 import { format } from 'date-fns';
 import Link from 'next/link';
@@ -193,8 +195,12 @@ export default function MyOrdersPage() {
 
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-1">
-                      <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Delivery To</p>
+                      <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Delivery Details</p>
                       <p className="text-sm font-medium">{order.shippingAddress?.fullName || user.name}</p>
+                      <div className="flex items-center gap-1.5 text-xs text-primary font-medium py-1">
+                        <Phone className="h-3.3 w-3.5" />
+                        {order.shippingAddress?.phone}
+                      </div>
                       <p className="text-xs text-muted-foreground truncate w-48 sm:w-64">
                         {order.shippingAddress?.address}, {order.shippingAddress?.city}
                       </p>
