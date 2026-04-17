@@ -3,7 +3,7 @@
 
 import { useState, useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query } from 'firebase/firestore';
+import { collection, query, where } from 'firebase/firestore';
 import { ProductCard } from '@/components/product/ProductCard';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -17,18 +17,18 @@ export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Fetch all live products from Firestore
+  // Fetch all products from Firestore - Rules allow public list access
   const productsQuery = useMemoFirebase(() => {
     return query(collection(db, 'products'));
   }, [db]);
 
-  const { data: allProducts, isLoading } = useCollection<Product>(productsQuery);
+  const { data: allProducts, isLoading, error } = useCollection<Product>(productsQuery);
 
   const filteredProducts = useMemo(() => {
     if (!allProducts) return [];
     
     return allProducts.filter(product => {
-      // 1. Show only active products
+      // 1. Show only active products to customers
       if (!product.isActive) return false;
       
       // 2. Filter by category
@@ -47,85 +47,84 @@ export default function Home() {
 
   return (
     <div className="flex flex-col gap-12 pb-24">
-      {/* Dynamic Hero Section */}
-      <section className="relative min-h-[500px] flex items-center bg-primary overflow-hidden">
-        <div className="absolute inset-0 opacity-20">
-          <div className="absolute top-0 -left-1/4 w-1/2 h-full bg-accent/30 blur-[120px] rounded-full" />
-          <div className="absolute bottom-0 -right-1/4 w-1/2 h-full bg-blue-400/20 blur-[120px] rounded-full" />
+      {/* Hero Section */}
+      <section className="relative min-h-[450px] flex items-center bg-primary overflow-hidden">
+        <div className="absolute inset-0 opacity-15">
+          <div className="absolute top-0 -left-1/4 w-1/2 h-full bg-accent/40 blur-[100px] rounded-full" />
+          <div className="absolute bottom-0 -right-1/4 w-1/2 h-full bg-blue-400/30 blur-[100px] rounded-full" />
         </div>
         <div className="container mx-auto px-4 relative z-10 grid lg:grid-cols-2 gap-12 items-center">
-          <div className="flex flex-col gap-8 animate-slide-up">
-            <Badge className="w-fit bg-accent text-white px-4 py-1.5 text-sm font-bold border-none shadow-lg">
-              Official Store
+          <div className="flex flex-col gap-6 animate-slide-up">
+            <Badge className="w-fit bg-accent text-white px-3 py-1 font-bold border-none">
+              Featured Collection
             </Badge>
-            <h1 className="text-5xl md:text-7xl font-headline font-black text-white leading-[1.1]">
-              Premium Tech & <br />
-              <span className="text-accent underline decoration-4 underline-offset-8">Lifestyle.</span>
+            <h1 className="text-5xl md:text-7xl font-headline font-black text-white leading-tight">
+              Next-Gen <br />
+              <span className="text-accent">Experience.</span>
             </h1>
-            <p className="text-xl text-white/80 max-w-lg leading-relaxed">
-              Explore our curated selection of verified high-end gadgets and fashion. Designed for the modern life.
+            <p className="text-lg text-white/80 max-w-lg">
+              Curated selection of high-performance tech and lifestyle products for the digital native.
             </p>
-            <div className="flex flex-wrap gap-4 pt-4">
-              <Button size="lg" className="h-14 px-10 rounded-full bg-white text-primary hover:bg-white/90 text-lg font-bold shadow-xl">
-                Browse Collection
+            <div className="flex gap-4 pt-4">
+              <Button size="lg" className="h-12 px-8 rounded-full bg-white text-primary hover:bg-white/90 font-bold shadow-lg">
+                Shop Now
               </Button>
             </div>
           </div>
-          <div className="hidden lg:block relative h-[400px]">
-             <div className="absolute inset-0 bg-white/10 backdrop-blur-3xl rounded-[40px] border border-white/20 transform rotate-3" />
-             <div className="absolute inset-4 bg-white/20 backdrop-blur-2xl rounded-[30px] border border-white/30 transform -rotate-2 flex items-center justify-center">
-                <Package className="h-24 w-24 text-white/40" />
-             </div>
+          <div className="hidden lg:flex justify-center relative">
+            <div className="h-64 w-64 bg-white/10 backdrop-blur-2xl rounded-full border border-white/20 flex items-center justify-center animate-pulse">
+              <Package className="h-24 w-24 text-white/50" />
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Trust Features */}
-      <div className="container mx-auto px-4 -mt-16 relative z-20">
-        <div className="grid md:grid-cols-3 gap-6">
+      {/* Trust Badges */}
+      <div className="container mx-auto px-4 -mt-12 relative z-20">
+        <div className="grid md:grid-cols-3 gap-4">
           {[
-            { icon: Truck, title: "Swift Delivery", desc: "Doorstep service in 48 hours", border: "border-primary" },
-            { icon: ShieldCheck, title: "Verified Gear", desc: "100% Genuine and Inspected", border: "border-accent" },
-            { icon: Zap, title: "Hassle-Free", desc: "7-Day seamless returns", border: "border-primary" }
-          ].map((feature, i) => (
-            <div key={i} className={`bg-card p-8 rounded-2xl shadow-xl border-b-4 ${feature.border} flex items-center gap-5 transition-transform hover:-translate-y-1`}>
-              <div className="h-14 w-14 rounded-full bg-primary/5 flex items-center justify-center text-primary shrink-0">
-                <feature.icon className="h-7 w-7" />
+            { icon: Truck, title: "Express Shipping", desc: "48-hour delivery nationwide" },
+            { icon: ShieldCheck, title: "Genuine Quality", desc: "Sourced from official brands" },
+            { icon: Zap, title: "Easy Returns", desc: "7-day no questions asked" }
+          ].map((f, i) => (
+            <div key={i} className="bg-card p-6 rounded-xl shadow-lg border-l-4 border-primary flex items-center gap-4">
+              <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                <f.icon className="h-6 w-6" />
               </div>
               <div>
-                <h4 className="font-bold text-lg">{feature.title}</h4>
-                <p className="text-sm text-muted-foreground">{feature.desc}</p>
+                <h4 className="font-bold text-sm">{f.title}</h4>
+                <p className="text-xs text-muted-foreground">{f.desc}</p>
               </div>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Filters & Grid */}
+      {/* Catalog Search & Filter */}
       <section className="container mx-auto px-4 flex flex-col gap-8">
         <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
           <div className="relative w-full lg:max-w-md">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <Input 
-              placeholder="Search by name..." 
-              className="pl-12 h-14 rounded-full border-none bg-card shadow-sm text-lg"
+              placeholder="Search catalog..." 
+              className="pl-12 h-12 rounded-full border-none bg-card shadow-sm"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-4 w-full lg:w-auto">
+          <div className="flex gap-2 overflow-x-auto pb-2 w-full lg:w-auto scrollbar-hide">
             <Button 
               variant={selectedCategory === null ? "default" : "outline"} 
-              className="rounded-full px-6 h-12 font-bold whitespace-nowrap"
+              className="rounded-full px-5 h-10 font-semibold"
               onClick={() => setSelectedCategory(null)}
             >
-              All Items
+              All Products
             </Button>
             {CATEGORIES.map(cat => (
               <Button 
                 key={cat} 
                 variant={selectedCategory === cat.toLowerCase() ? "default" : "outline"} 
-                className="rounded-full px-6 h-12 font-bold whitespace-nowrap"
+                className="rounded-full px-5 h-10 font-semibold whitespace-nowrap"
                 onClick={() => setSelectedCategory(cat.toLowerCase())}
               >
                 {cat}
@@ -135,22 +134,25 @@ export default function Home() {
         </div>
 
         {isLoading ? (
-          <div className="py-32 text-center flex flex-col items-center gap-4">
-            <Loader2 className="h-12 w-12 animate-spin text-primary" />
-            <p className="font-bold text-lg text-muted-foreground">Syncing Live Catalog...</p>
+          <div className="py-24 text-center flex flex-col items-center gap-4">
+            <Loader2 className="h-10 w-10 animate-spin text-primary" />
+            <p className="font-bold text-muted-foreground">Loading ByteBazaar Catalog...</p>
+          </div>
+        ) : error ? (
+          <div className="py-24 text-center bg-destructive/5 rounded-2xl border border-destructive/20 p-8">
+            <p className="text-destructive font-bold">Failed to load catalog.</p>
+            <p className="text-sm text-muted-foreground mt-2">Please check your internet connection or try again later.</p>
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="py-32 text-center flex flex-col items-center gap-6 bg-card/30 rounded-3xl border-2 border-dashed">
-            <Package className="h-20 w-20 text-muted-foreground/20" />
-            <div className="space-y-2">
-              <h3 className="text-2xl font-bold">No items found</h3>
-              <p className="text-muted-foreground max-w-md mx-auto">
-                {searchTerm ? `No matches for "${searchTerm}"` : "Our collection is being updated. Check back soon!"}
-              </p>
+          <div className="py-24 text-center bg-card/50 rounded-2xl border-2 border-dashed flex flex-col items-center gap-4">
+            <Package className="h-16 w-16 text-muted-foreground/20" />
+            <div>
+              <h3 className="text-xl font-bold">No items found</h3>
+              <p className="text-muted-foreground text-sm">We couldn't find any products matching your criteria.</p>
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {filteredProducts.map(product => (
               <ProductCard key={product.id} product={product} />
             ))}

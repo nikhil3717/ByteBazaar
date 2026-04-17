@@ -4,10 +4,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * CORE SECURITY rules for ByteBazaar:
-     * 1. Public Storefront: Anyone can browse products and categories.
-     * 2. Administrative Control: Only admins can manage the catalog.
-     * 3. Order Security: Customers can only access/manage their own orders (owned by userId).
+     * BYTEBAZAAR SECURITY RULES
+     * v1.1 - Updated for public catalog access
      */
 
     function isSignedIn() {
@@ -22,49 +20,42 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Products and Categories are publicly readable for storefront browsing
-    // Using read (covers get and list) to ensure permission denied errors are resolved
+    // Product catalog is public to allow guests to browse the storefront
     match /products/{productId} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
     match /categories/{categoryId} {
-      allow read: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
 
-    // User profiles
-    match /users/{userId} {
-      allow get: if isOwner(userId) || isAdmin();
-      allow list: if isAdmin();
-      allow create: if isSignedIn(); 
-      allow update: if isOwner(userId) || isAdmin();
-    }
-
-    // Admin role verification sentinel
+    // Publicly accessible admin sentinel
     match /roles_admin/{adminId} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // Orders and Order Items - strictly secured by userId field
+    // User profile access
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isSignedIn();
+      allow update: if isOwner(userId) || isAdmin();
+    }
+
+    // Order security - strictly owned by the creator
     match /orders/{orderId} {
-      // Customers can only list their own orders by filtering for their UID
-      // Admin can list all orders
       allow list: if isAdmin() || (isSignedIn() && request.query.where.userId == request.auth.uid);
       allow get: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      
-      // Owners can update (e.g., cancel) or delete their own orders
       allow update: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
 
       match /orderItems/{orderItemId} {
         allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
         allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-        allow update: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
-        allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
       }
     }
   }
