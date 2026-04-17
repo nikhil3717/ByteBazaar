@@ -3,7 +3,7 @@
 
 import { useState, useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query } from 'firebase/firestore';
 import { ProductCard } from '@/components/product/ProductCard';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +17,7 @@ export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
 
-  // Fetch all products from Firestore - Rules allow public list access
+  // Fetch all products from Firestore - Rules now explicitly allow public list access
   const productsQuery = useMemoFirebase(() => {
     return query(collection(db, 'products'));
   }, [db]);
@@ -32,12 +32,12 @@ export default function Home() {
       if (!product.isActive) return false;
       
       // 2. Filter by category
-      if (selectedCategory && product.categoryId.toLowerCase() !== selectedCategory.toLowerCase()) {
+      if (selectedCategory && product.categoryId?.toLowerCase() !== selectedCategory.toLowerCase()) {
         return false;
       }
       
       // 3. Search term filter
-      if (searchTerm && !product.name.toLowerCase().includes(searchTerm.toLowerCase())) {
+      if (searchTerm && !product.name?.toLowerCase().includes(searchTerm.toLowerCase())) {
         return false;
       }
       

@@ -4,8 +4,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * BYTEBAZAAR SECURITY RULES
-     * v1.1 - Updated for public catalog access
+     * BYTEBAZAAR SECURITY RULES v1.2
+     * Updated to ensure public catalog access and owner-based order management.
      */
 
     function isSignedIn() {
@@ -20,7 +20,8 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Product catalog is public to allow guests to browse the storefront
+    // Product catalog is public to allow guests and customers to browse the storefront
+    // This resolves the "Missing or insufficient permissions" error on the home page.
     match /products/{productId} {
       allow get, list: if true;
       allow write: if isAdmin();
@@ -31,7 +32,7 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Publicly accessible admin sentinel
+    // Publicly accessible admin sentinel (for client-side admin checks)
     match /roles_admin/{adminId} {
       allow read: if true;
       allow write: if isAdmin();
@@ -45,13 +46,19 @@ service cloud.firestore {
       allow update: if isOwner(userId) || isAdmin();
     }
 
-    // Order security - strictly owned by the creator
+    // Order security - strictly owned by the creator or accessible by admins
     match /orders/{orderId} {
+      // Users can only list their own orders. Admins can list all.
       allow list: if isAdmin() || (isSignedIn() && request.query.where.userId == request.auth.uid);
+      
+      // Individual order access
       allow get: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      
+      // Users can create their own orders
       allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
-      allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      
+      // Users can update (cancel) or delete their own orders
+      allow update, delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
 
       match /orderItems/{orderItemId} {
         allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);

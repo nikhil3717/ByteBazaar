@@ -40,12 +40,11 @@ export default function AdminSettingsPage() {
   return (
     <div className="flex flex-col gap-8 max-w-4xl mx-auto pb-12">
       <div className="flex flex-col gap-1">
-        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Admin Settings</h1>
         <p className="text-muted-foreground">Manage your store configurations and administrative preferences.</p>
       </div>
 
       <div className="grid gap-6">
-        {/* Store Profile */}
         <Card className="border-none shadow-sm">
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -72,7 +71,6 @@ export default function AdminSettingsPage() {
           </CardContent>
         </Card>
 
-        {/* Store Status */}
         <Card className="border-none shadow-sm">
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -99,7 +97,6 @@ export default function AdminSettingsPage() {
           </CardContent>
         </Card>
 
-        {/* Notifications */}
         <Card className="border-none shadow-sm">
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -127,44 +124,11 @@ export default function AdminSettingsPage() {
           </CardContent>
         </Card>
 
-        {/* Security & Profile */}
-        <Card className="border-none shadow-sm">
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Shield className="h-5 w-5 text-primary" />
-              <CardTitle className="text-lg">Account Security</CardTitle>
-            </div>
-            <CardDescription>Update your personal admin profile and password.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Full Name</Label>
-                <div className="flex items-center gap-2 p-2 rounded-md border bg-muted/30 text-sm">
-                  <User className="h-4 w-4 text-muted-foreground" />
-                  {user?.name || 'Administrator'}
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label>Email Address</Label>
-                <div className="flex items-center gap-2 p-2 rounded-md border bg-muted/30 text-sm">
-                  <Mail className="h-4 w-4 text-muted-foreground" />
-                  {user?.email || 'admin@bytebazaar.com'}
-                </div>
-              </div>
-            </div>
-            <Button variant="outline" className="w-full gap-2 border-primary/20 hover:bg-primary/5">
-              <Key className="h-4 w-4" />
-              Change Password
-            </Button>
-          </CardContent>
-        </Card>
-
         <div className="flex justify-end gap-4 mt-4">
           <Button variant="ghost">Discard Changes</Button>
           <Button onClick={handleSave} className="gap-2 px-8 h-12 font-bold shadow-lg" disabled={isSaving}>
             {isSaving ? (
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <Save className="h-4 w-4" />
             )}
